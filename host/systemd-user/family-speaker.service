@@ -1,0 +1,9 @@
+[Unit]
+Description=Kitchen screen as a Spotify speaker
+After=pipewire.service pipewire-pulse.service wireplumber.service
+[Service]
+ExecStart=%h/family-speaker/soloist --device-name "Kitchen screen" --initial-volume 40 --cache-size 500
+Restart=always
+RestartSec=15
+[Install]
+WantedBy=default.target

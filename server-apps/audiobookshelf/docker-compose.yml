@@ -1,0 +1,15 @@
+services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: audiobookshelf
+    user: "1000:1000"
+    environment:
+      - TZ=Australia/Melbourne
+    volumes:
+      - /home/setlr/audiobookshelf/config:/config
+      - /home/setlr/audiobookshelf/metadata:/metadata
+      - /mnt/plex/audiobooks:/audiobooks
+      - /mnt/plex/ebooks:/ebooks
+    ports:
+      - 13378:80
+    restart: unless-stopped

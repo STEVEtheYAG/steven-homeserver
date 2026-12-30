@@ -1,0 +1,9 @@
+[Unit]
+Description=Numbers for the family wall's House Data page
+[Service]
+ExecStart=/usr/bin/env python3 %h/family-monitor/monitor.py
+Restart=always
+RestartSec=15
+Nice=10
+[Install]
+WantedBy=default.target

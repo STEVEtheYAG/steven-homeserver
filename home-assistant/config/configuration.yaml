@@ -1,0 +1,34 @@
+
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+  # Glass Cards trial (30 Dec 2026)
+  extra_module_url:
+    - /local/glass-cards/glass-cards.js
+
+# Glass Cards trial (30 Dec 2026): an extra page in the sidebar.
+# The other dashboards stay as they are.
+lovelace:
+  dashboards:
+    devices-glass:
+      mode: yaml
+      title: Devices
+      icon: mdi:home-variant-outline
+      show_in_sidebar: true
+      require_admin: false
+      filename: dashboard-devices-glass.yaml
+
+# The family homepage (30 Dec 2026): the family wall as a page of Home Assistant.
+panel_custom:
+  - name: family-home
+    sidebar_title: Home
+    sidebar_icon: mdi:home-heart
+    url_path: family-home
+    module_url: /local/family-home/family-home.js?v=20261230c
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

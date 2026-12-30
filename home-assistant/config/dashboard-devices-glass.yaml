@@ -1,0 +1,127 @@
+# Glass Cards trial. Only real devices from this home.
+title: Devices
+views:
+  - title: Devices
+    path: devices
+    type: panel
+    cards:
+      - type: custom:glass-dashboard
+        preset: single
+        look: light
+        appearance: sun
+        accent: teal
+        wallpaper: glass:steel-waves-day
+        dark:
+          wallpaper: glass:steel-waves-night
+        main:
+          - type: custom:glass-panel
+            glass: none
+            layout: column
+            gap: 14
+            padding: 12
+            cards:
+              - type: custom:glass-panel
+                title: Weather
+                icon: mdi:weather-partly-cloudy
+                tile_glass: home
+                layout: grid
+                columns: 1
+                row_height: 116
+                padding: 14
+                view_layout: { grow: 0, shrink: 0 }
+                cards:
+                  - type: custom:glass-clock-weather
+                    weather: weather.home
+                    variant: tile
+                    caption: Outside now
+                    glass: dark
+                    sidebar_opens: tap
+                    sidebar:
+                      title: Weather
+                      own: false
+                      cards:
+                        - type: custom:glass-clock-weather
+                          weather: weather.home
+                          show_clock: false
+                          show_date: false
+                          hourly_forecast: 5
+                          daily_forecast: 5
+                          details: [humidity, wind, sunrise, sunset]
+                          details_columns: 2
+                          dividers: true
+                          tap_action: { action: none }
+
+              - type: custom:glass-panel
+                title: Aircon
+                icon: mdi:air-conditioner
+                tile_glass: home
+                layout: grid
+                columns: 2
+                responsive: { mobile: { columns: 1 } }
+                gap: 12
+                padding: 14
+                cards:
+                  # layout "room" shows the room temperature large and the set temperature with - / +
+                  - type: custom:glass-thermostat
+                    entity: climate.living_room_air_conditioner
+                    name: Living room
+                    device_name: Aircon
+                    layout: room
+                    glass: home
+                  - type: custom:glass-thermostat
+                    entity: climate.study_study_air_conditioner
+                    name: Study
+                    device_name: Aircon
+                    layout: room
+                    glass: home
+
+              - type: custom:glass-panel
+                title: TV and vacuum
+                icon: mdi:television
+                tile_glass: home
+                layout: grid
+                columns: 2
+                row_height: 196
+                responsive: { mobile: { columns: 1 } }
+                gap: 12
+                padding: 14
+                cards:
+                  - type: custom:glass-tile
+                    entity: media_player.study_living_room_tv
+                    name: Study TV
+                    icon: mdi:television
+                    size: large
+                  - type: custom:glass-appliance
+                    view: tile
+                    kind: vacuum
+                    entity: vacuum.flanker_boi
+                    name: Flanker boi
+                    size: large
+                    battery: sensor.flanker_boi_battery
+                    meters:
+                      - { entity: sensor.flanker_boi_main_brush_lifespan, name: Main brush, max: 100 }
+                      - { entity: sensor.flanker_boi_side_brush_lifespan, name: Side brush, max: 100 }
+                      - { entity: sensor.flanker_boi_filter_lifespan, name: Filter, max: 100 }
+
+              - type: custom:glass-panel
+                title: Music
+                icon: mdi:speaker
+                tile_glass: home
+                layout: grid
+                columns: 2
+                responsive: { mobile: { columns: 1 } }
+                gap: 12
+                padding: 14
+                cards:
+                  - type: custom:glass-media
+                    entity: media_player.study_study
+                    name: Study
+                    layout: tile
+                    follow_playing: false
+                    glass: dark
+                  - type: custom:glass-media
+                    entity: media_player.dining_room_dining_room
+                    name: Dining room
+                    layout: tile
+                    follow_playing: false
+                    glass: dark

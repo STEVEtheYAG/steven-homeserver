@@ -1,0 +1,1 @@
+30 4 * * * /home/setlr/paperless/backup.sh >> /home/setlr/paperless/backup.log 2>&1
