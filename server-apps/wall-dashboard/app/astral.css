@@ -1,0 +1,290 @@
+:root {
+  --astral-line: rgba(151, 183, 224, .17);
+  --astral-text: #e7efff;
+  --astral-muted: #8e9eb9;
+  --astral-cyan: #7dd3fc;
+  --astral-violet: #b4a0ff;
+  --astral-green: #65e6bd;
+}
+
+html.astral-ui {
+  background: #050914;
+  color-scheme: dark;
+}
+
+body.astral-ui {
+  color: var(--astral-text) !important;
+  background-color: #050914 !important;
+  background-image: var(--astral-sky) !important;
+  background-attachment: fixed !important;
+}
+
+body.astral-ui :is(
+  #app, .app, .dashboard, .mod-shell, .mod-main,
+  .mod-body, .mod-content, .mod-scroll, .mod-grid,
+  .hub-shell, .modular-app, main
+) {
+  background: transparent !important;
+}
+
+body.astral-ui :is(
+  .mod-header, .modular-header, .hub-header,
+  .topbar, .app-header, .mod-dock, .dock,
+  .mod-sidebar, .sidebar
+) {
+  background: rgba(5, 10, 21, .18) !important;
+  box-shadow: none !important;
+  border-color: var(--astral-line) !important;
+  backdrop-filter: none !important;
+}
+
+body.astral-ui .mod-grid > .modular-widget {
+  border: 1px solid var(--astral-line) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+body.astral-ui.premium-dark-ui .mod-grid >
+.modular-widget:not(.premium-photo-card):not(.premium-hero) {
+  background: rgba(8, 15, 30, .16) !important;
+  background-image: none !important;
+}
+
+body.astral-ui.premium-dark-ui .mod-grid > .premium-hero {
+  background-image:
+    linear-gradient(90deg, #071022f5, #071022aa),
+    var(--hero-photo) !important;
+}
+
+body.astral-ui :is(
+  .calendar-panel, .day-panel, .month-panel, .panel
+) {
+  background-color: transparent !important;
+  border-color: var(--astral-line) !important;
+  box-shadow: none !important;
+}
+
+body.astral-ui :is(h1, h2, h3, .widget-title) {
+  color: var(--astral-text) !important;
+}
+
+body.astral-ui :is(.muted, .subtitle, .widget-subtitle) {
+  color: var(--astral-muted) !important;
+}
+
+body.astral-ui .pill-btn.primary {
+  background: #7dd3fc16 !important;
+  color: var(--astral-cyan) !important;
+  border: 1px solid #7dd3fc45 !important;
+  box-shadow: none !important;
+}
+
+body.astral-ui .astral-weather {
+  position: relative !important;
+  width: var(--weather-width, 280px) !important;
+  height: var(--weather-height, 108px) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  border: 1px solid var(--astral-line) !important;
+  border-radius: 10px !important;
+  cursor: pointer;
+}
+
+/* Completely hide the previous temperature panel. */
+body.astral-ui .astral-weather >
+:not(.astral-weather-frame) {
+  display: none !important;
+}
+
+.astral-weather-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  pointer-events: none;
+}
+
+#weather-popup {
+  width: min(1100px, 94vw);
+  height: min(600px, 86vh);
+  padding: 0;
+  border: 1px solid var(--astral-line);
+  border-radius: 20px;
+  background: #0a1224;
+  color: #e7efff;
+  overflow: hidden;
+}
+
+#weather-popup[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#weather-popup::backdrop {
+  background: #030711bb;
+  backdrop-filter: blur(12px);
+}
+
+.weather-popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--astral-line);
+}
+
+.weather-popup-header h2 {
+  margin: 0 0 4px;
+}
+
+.weather-popup-header span {
+  color: var(--astral-muted);
+}
+
+.weather-close {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--astral-line);
+  border-radius: 12px;
+  background: transparent;
+  color: #e7efff;
+  font-size: 30px;
+  cursor: pointer;
+}
+
+#weather-popup iframe {
+  width: 100%;
+  flex: 1;
+  border: none;
+}
+
+.ambient.premium-ambient::before {
+  background: var(--astral-sky) !important;
+  opacity: 1 !important;
+}
+
+.ambient.premium-ambient.premium-night::before {
+  background: var(--astral-sky) !important;
+  opacity: .45 !important;
+}
+
+.ambient.premium-ambient {
+  background: #050914 !important;
+}
+
+:root{--astral-sky:radial-gradient(circle at 11.91% 50.25%,rgba(198,220,255,0.37) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 88.41% 89.48%,rgba(198,220,255,0.43) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 78.34% 54.78%,rgba(198,220,255,0.48) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 75.10% 58.65%,rgba(198,220,255,0.23) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 11.07% 81.68%,rgba(198,220,255,0.34) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 67.94% 21.02%,rgba(198,220,255,0.24) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 80.51% 99.97%,rgba(198,220,255,0.37) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 72.31% 8.97%,rgba(198,220,255,0.38) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 45.74% 87.65%,rgba(198,220,255,0.47) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 2.47% 71.09%,rgba(198,220,255,0.30) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 9.07% 89.10%,rgba(198,220,255,0.39) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 42.54% 80.25%,rgba(198,220,255,0.55) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 39.81% 52.47%,rgba(198,220,255,0.54) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 51.29% 80.52%,rgba(198,220,255,0.40) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 81.81% 96.27%,rgba(198,220,255,0.38) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 71.73% 42.94%,rgba(198,220,255,0.18) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 84.96% 12.20%,rgba(198,220,255,0.47) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 71.45% 95.96%,rgba(198,220,255,0.61) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 55.98% 66.98%,rgba(198,220,255,0.27) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 80.49% 40.19%,rgba(198,220,255,0.21) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 0.93% 14.98%,rgba(198,220,255,0.56) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 80.35% 92.70%,rgba(198,220,255,0.29) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 26.01% 48.56%,rgba(198,220,255,0.37) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 80.80% 55.78%,rgba(198,220,255,0.57) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 31.67% 91.68%,rgba(198,220,255,0.16) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 45.29% 96.53%,rgba(198,220,255,0.60) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 94.01% 64.85%,rgba(198,220,255,0.57) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 9.67% 74.76%,rgba(198,220,255,0.32) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 91.65% 9.22%,rgba(198,220,255,0.34) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 61.01% 19.88%,rgba(198,220,255,0.17) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 75.19% 95.64%,rgba(198,220,255,0.45) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 15.48% 31.34%,rgba(198,220,255,0.41) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 68.98% 93.75%,rgba(198,220,255,0.39) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 58.79% 95.83%,rgba(198,220,255,0.56) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 8.44% 66.86%,rgba(198,220,255,0.59) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 50.77% 39.04%,rgba(198,220,255,0.19) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 37.60% 95.88%,rgba(198,220,255,0.31) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 5.14% 34.70%,rgba(198,220,255,0.29) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 2.56% 47.60%,rgba(198,220,255,0.46) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 32.60% 12.14%,rgba(198,220,255,0.59) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 15.39% 51.96%,rgba(198,220,255,0.33) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 45.88% 23.33%,rgba(198,220,255,0.47) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 3.42% 64.72%,rgba(198,220,255,0.20) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 45.18% 75.47%,rgba(198,220,255,0.21) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 12.91% 52.99%,rgba(198,220,255,0.51) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 16.04% 84.44%,rgba(198,220,255,0.31) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 53.30% 86.80%,rgba(198,220,255,0.31) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 34.41% 26.34%,rgba(198,220,255,0.36) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 28.77% 17.70%,rgba(198,220,255,0.37) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 12.01% 79.66%,rgba(198,220,255,0.52) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 84.79% 23.13%,rgba(198,220,255,0.60) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 64.57% 40.80%,rgba(198,220,255,0.51) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 96.12% 35.20%,rgba(198,220,255,0.19) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 10.97% 71.60%,rgba(198,220,255,0.39) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 56.98% 56.28%,rgba(198,220,255,0.45) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 10.15% 26.37%,rgba(198,220,255,0.60) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 10.60% 6.04%,rgba(198,220,255,0.29) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 64.59% 10.63%,rgba(198,220,255,0.27) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 29.10% 31.46%,rgba(198,220,255,0.24) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 1.39% 86.65%,rgba(198,220,255,0.57) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 41.45% 1.54%,rgba(198,220,255,0.16) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 30.99% 9.39%,rgba(198,220,255,0.40) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 31.50% 45.60%,rgba(198,220,255,0.43) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 92.47% 31.61%,rgba(198,220,255,0.22) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 42.61% 67.59%,rgba(198,220,255,0.17) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 86.13% 68.14%,rgba(198,220,255,0.58) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 29.19% 81.68%,rgba(198,220,255,0.14) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 87.84% 28.14%,rgba(198,220,255,0.28) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 29.69% 41.66%,rgba(198,220,255,0.41) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 54.22% 34.25%,rgba(198,220,255,0.40) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 16.21% 12.27%,rgba(198,220,255,0.13) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 59.70% 97.33%,rgba(198,220,255,0.26) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 57.81% 35.60%,rgba(198,220,255,0.31) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 77.66% 66.26%,rgba(198,220,255,0.51) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 54.29% 66.16%,rgba(198,220,255,0.59) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 88.91% 78.66%,rgba(198,220,255,0.23) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 27.68% 47.88%,rgba(198,220,255,0.24) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 13.87% 62.68%,rgba(198,220,255,0.16) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 55.30% 65.02%,rgba(198,220,255,0.60) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 34.07% 52.04%,rgba(198,220,255,0.49) 0 0.45px,transparent 1.45px),
+radial-gradient(circle at 65.79% 1.14%,rgba(198,220,255,0.61) 0 1.05px,transparent 2.05px),
+radial-gradient(circle at 5.83% 22.18%,rgba(198,220,255,0.37) 0 0.6px,transparent 1.6px),
+radial-gradient(circle at 92.72% 90.60%,rgba(198,220,255,0.31) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 95.10% 23.25%,rgba(198,220,255,0.53) 0 0.85px,transparent 1.85px),
+radial-gradient(circle at 86.12% 37.47%,rgba(198,220,255,0.34) 0 1.05px,transparent 2.05px),
+radial-gradient(ellipse at 12% 77%, #17244890, transparent 57%),
+radial-gradient(ellipse at 86% 18%, #29204c70, transparent 55%),
+radial-gradient(ellipse at 50% 5%, #102b4c50, transparent 60%),
+linear-gradient(135deg, #050914, #090e21 55%, #060919);}
+
+/* Minimal transparent Astral panels */
+body.astral-ui .mod-grid > .modular-widget,
+body.astral-ui.premium-dark-ui .mod-grid > .modular-widget,
+body.astral-ui.premium-dark-ui .mod-grid > .modular-widget[data-premium-art],
+body.astral-ui.premium-dark-ui .mod-grid > .premium-hero {
+  background: rgba(5, 10, 22, 0.20) !important;
+  background-image: none !important;
+  border: 1px solid rgba(170, 195, 235, 0.15) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: #e7efff !important;
+}
+
+body.astral-ui .modular-widget h2,
+body.astral-ui .modular-widget h3 {
+  text-shadow: 0 1px 5px #030610;
+}
+
+body.astral-ui .modular-widget .muted {
+  color: #a3b2ca !important;
+}
+

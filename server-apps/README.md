@@ -12,6 +12,8 @@ Copied from the server on 30 December 2026, with every secret replaced by a name
 | `home-console` | `~/home-console` |
 | `paperless` | `~/paperless` (`docker-compose.env`, not `.env`) |
 | `pulsarr` | `~/pulsarr` |
-| `wall-dashboard` | `~/wall-dashboard` (its web pages, `app/`, are not here yet) |
+| `wall-dashboard` | `~/wall-dashboard` (see below) |
 
 Three containers have no compose file: `family-ears`, `eufy-bridge` and `portainer`. See `host/containers-without-compose.md`.
+
+**Left out of `wall-dashboard/app`:** five background pictures that may show people or private places (`home`, `pet`, `birthday`, `fitness` and `planner` in `premium-assets/`), the live readings in `monitoring/metrics.json`, and an unused older weather card. The pictures are still on the server. Without them, those cards show no background picture.

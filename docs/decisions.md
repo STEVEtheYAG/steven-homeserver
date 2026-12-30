@@ -21,7 +21,7 @@ Up to 30 December 2026. Newest choices win.
 
 - Fridge-door look with pastel colours, plus three Apple themes. Names readable in full. Buttons, not plus and minus.
 - Bottom row: Stickers, Month, Food, Millie, Workouts, music player, House Data. Side tabs: Smart Hub, Talk and Settings.
-- Removed: Baby tab, drawing space, Ask Claude, Home page.
+- Removed: drawing space, Ask Claude, Home page.
 - One To do list. Bills sit below it with due dates and no ticks.
 - Chores: today first. Weekly and fortnightly chores get dragged onto days; monthly ones are "Non-negotiables" with a percentage.
 - Calendars sync both ways with iCloud, and the iPhone wins. Never alter the real calendars.

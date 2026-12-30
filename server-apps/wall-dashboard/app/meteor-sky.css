@@ -1,0 +1,28 @@
+body.astral-ui {
+  isolation: isolate;
+}
+
+#meteor-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+body.astral-ui .ambient.premium-ambient >
+.astral-meteor-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: visible !important;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ambient.premium-ambient.premium-night >
+.astral-meteor-canvas {
+  opacity: .55;
+}
