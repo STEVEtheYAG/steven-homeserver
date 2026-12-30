@@ -12,6 +12,6 @@ Copied from the server on 30 December 2026, with every secret replaced by a name
 | `home-console` | `~/home-console` |
 | `paperless` | `~/paperless` (`docker-compose.env`, not `.env`) |
 | `pulsarr` | `~/pulsarr` |
-| `wall-dashboard` | `~/wall-dashboard` (settings only, not its code) |
+| `wall-dashboard` | `~/wall-dashboard` (its web pages, `app/`, are not here yet) |
 
 Three containers have no compose file: `family-ears`, `eufy-bridge` and `portainer`. See `host/containers-without-compose.md`.

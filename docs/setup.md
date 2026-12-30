@@ -29,6 +29,8 @@ As of 30 December 2026. The server is an HP ProDesk 600 G4 (i5-8500, 8 GB memory
 - **Plex away from home** uses automatic port opening (UPnP). If remote viewers get errors, check Settings > Remote Access in Plex first.
 - **Receipts** are copied nightly at 04:30 by `paperless/backup.sh`.
 - **Home Assistant** is pinned to 2026.12.3 by a temporary patch for the vacuum. It keeps `/local` files for 31 days, so after changing `family-home.js`, raise the `?v=` in `configuration.yaml` and restart it.
+- **The vacuum patch** in `home-assistant/ecovacs-patch` won't work straight from here. Three app codes are masked: `_CLIENT_SECRET` and `_AUTH_CLIENT_SECRET` in `authentication.py`, and `_APP_SIGNATURE` in `neo2.py`. The working copy is on the server.
+- **Service scripts:** `host/systemd-user` runs copies of files kept in `wall/`: `monitor/monitor.py`, `monitor/screen.py` and `scripts/speaker.sh`. The last one downloads Spotify's player, so that program isn't stored here.
 - **Claude on the server** is the service `claude-homeserver`: one session at a time, 1.5 GB at most.
 
 ## Family wall
