@@ -1,0 +1,15 @@
+@font-face{font-family:Lex;src:url(fonts/lexend.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#c3c9cb;color:#14191b;font:500 22px/1.35 Lex,sans-serif;user-select:none}
+main{width:min(440px,92vw);padding:28px 0;text-align:center}
+h1{margin:0;font-size:40px;font-weight:700}
+#say{margin:6px 0 0;min-height:60px}
+#dots{height:30px;margin-bottom:20px;font-size:30px;line-height:30px;letter-spacing:10px}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+button{height:88px;border:0;border-radius:10px;background:#fffdf6;color:inherit;font:600 34px Lex,sans-serif;box-shadow:0 2px 5px #0004;touch-action:manipulation}
+button[data-k]{font-size:22px}
+button[data-k=go]{background:#14191b;color:#fff}
+button:active{transform:translateY(2px);box-shadow:none}
+button:focus-visible{outline:4px solid #1c62b8;outline-offset:2px}
+button:disabled{opacity:.45}
+@media (max-height:640px){button{height:60px}#say{min-height:32px}main{padding:8px 0}}

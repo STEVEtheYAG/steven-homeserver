@@ -1,0 +1,6 @@
+data/
+.env
+*.damaged-*
+.failed
+node_modules/
+VERSION

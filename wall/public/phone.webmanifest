@@ -1,0 +1,1 @@
+{ "name": "Family wall", "short_name": "Wall", "id": "/phone", "start_url": "/phone", "scope": "/", "display": "standalone", "background_color": "#dde1e2", "theme_color": "#dde1e2", "icons": [{ "src": "/phone-icon.png", "sizes": "512x512", "type": "image/png" }] }

@@ -1,0 +1,17 @@
+# Secrets and live data never go in this repo
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_*
+secrets.yaml
+.storage/
+*.db
+*.log
+data/
+family-wall-data/
+*.tgz
+node_modules/
+__pycache__/
+*.pyc

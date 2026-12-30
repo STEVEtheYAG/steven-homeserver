@@ -1,0 +1,7 @@
+.git
+data
+.env
+test
+scripts
+*.md
+ears

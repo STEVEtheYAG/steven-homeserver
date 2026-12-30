@@ -1,0 +1,7 @@
+const test = require('node:test'), assert = require('node:assert'), S = require('../public/surprise'), { badOp } = require('../server/rules');
+const D = { steven: ['cap', 'run', 'cook', 'xmas'], tamara: ['hug', 'yoga', 'xmas'], ivy: ['wine', 'book', 'xmas'], millie: ['nap', 'run', 'ball', 'santa'] };
+const days = (n, from = '2027-01-01') => Array.from({ length: n }, (_, i) => new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10));
+test('three different characters a day, the same on every screen', () => { for (const d of days(60)) { const a = S.deal(d, D); assert.deepEqual(a, S.deal(d, D)); assert.equal(new Set(a.map(t => t.w)).size, 3); for (const t of a) assert.ok(D[t.w].includes(t.k)); } assert.ok(new Set(days(30).map(d => JSON.stringify(S.deal(d, D)))).size > 20); });
+test('Christmas drawings only at Christmas', () => { for (const d of days(365)) for (const t of S.deal(d, D)) assert.equal(['xmas', 'santa'].includes(t.k), /12-2[45]$/.test(d), d); });
+test('a spot never touches what is there, and a full wall gets none', () => { const busy = [[0, 0, 1000, 1080], [1300, 0, 1920, 1080]]; for (let i = 0; i < 50; i++) { const [x, y] = S.spot(138, 162, busy); assert.ok(S.clear([x, y, x + 138, y + 162], busy)); } assert.equal(S.spot(138, 162, [[0, 0, 1920, 1080]]), null); });
+test('which ones were taken off today can be saved', () => assert.equal(badOp(['m/sup', { o: 0, v: { v: '2026-12-24:02' } }]), null));
