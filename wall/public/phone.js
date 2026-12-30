@@ -466,18 +466,22 @@ const gtyping = () => { const a = document.activeElement; return a?.matches?.('[
 
 // The cards on Today: their order, and the ones switched off. Kept on this phone only, so everyone can have their own
 const TC = { on: 'On now', ev: 'On today', gym: 'Workout', rt: 'Chores today', din: 'Dinner tonight', lun: 'Lunch today', dont: 'To do', soon: 'Next 7 days' }, IN_HA = window !== window.top;
-let arr = false, adrag = false, alog = [], TL = mem.get('phone-cards', null);
-const tlist = () => { const o = Array.isArray(TL?.o) ? TL.o.filter((k, i, l) => TC[k] && l.indexOf(k) === i) : [], all = Object.keys(TC); all.forEach((k, i) => { if (!o.includes(k)) o.splice(all.slice(0, i).reduce((a, p) => Math.max(a, o.indexOf(p) + 1), 0), 0, k); }); return { o, h: Array.isArray(TL?.h) ? TL.h.filter(k => TC[k]) : [] }; };
-const tset = v => { alog.push(tlist()); TL = v; mem.set('phone-cards', TL); draw(true); };
-const arrange = () => { const { o, h } = tlist(); return `<div class="hd ah"><span>Edit Today<small>Drag the dots to move</small></span><button data-arr>${ic('check')}Done</button></div><div class="al">${o.map(k => `<div class="ar ${h.includes(k) ? 'off' : ''}" data-ak="${k}"><em>${ic('grip-vertical')}</em><span>${TC[k]}</span><button data-eye="${k}" aria-pressed="${!h.includes(k)}" aria-label="Show ${TC[k]}">${ic(h.includes(k) ? 'eye-off' : 'eye')}</button></div>`).join('')}</div><div class="g two"><button class="alt" data-aundo ${alog.length ? '' : 'disabled'}>Undo</button><button class="alt" data-astd>Reset</button></div>${IN_HA ? '<a class="alt" href="/?wall&edit">Edit the kitchen screen</a>' : ''}`; };
+if (IN_HA) document.body.classList.add('inha');
+let arr = false, adrag = false, alog = [], acol = '', TL = mem.get('phone-cards', null);
+const tlist = () => { const o = Array.isArray(TL?.o) ? TL.o.filter((k, i, l) => TC[k] && l.indexOf(k) === i) : [], all = Object.keys(TC); all.forEach((k, i) => { if (!o.includes(k)) o.splice(all.slice(0, i).reduce((a, p) => Math.max(a, o.indexOf(p) + 1), 0), 0, k); }); return { o, h: Array.isArray(TL?.h) ? TL.h.filter(k => TC[k]) : [], c: Shades.phone(TL?.c) }; };
+const tset = v => { const was = tlist(); alog.push(was); TL = { c: was.c, ...v }; mem.set('phone-cards', TL); draw(true); };
+const arrange = () => { const { o, h, c } = tlist(); return `<div class="hd ah"><span>Edit Today<small>Drag the dots to move</small></span><button data-arr>${ic('check')}Done</button></div><div class="al">${o.map(k => `<div class="ar ${h.includes(k) ? 'off' : ''}" data-ak="${k}"><em>${ic('grip-vertical')}</em><span>${TC[k]}</span><button class="ap sh-${c[k]}" data-acol="${k}" aria-expanded="${acol === k}" aria-label="Colour of ${TC[k]}"><u></u></button><button data-eye="${k}" aria-pressed="${!h.includes(k)}" aria-label="Show ${TC[k]}">${ic(h.includes(k) ? 'eye-off' : 'eye')}</button></div>${acol === k ? `<div class="ah2">${Object.entries(Shades.NAMES).map(([s, n]) => `<button class="sh-${s}" data-ahue="${s}" aria-pressed="${s === c[k]}"><u>${s === c[k] ? ic('check') : ''}</u>${n}</button>`).join('')}</div>` : ''}`).join('')}</div><div class="g two"><button class="alt" data-aundo ${alog.length ? '' : 'disabled'}>Undo</button><button class="alt" data-astd>Reset</button></div>${IN_HA ? '<a class="alt" href="/?wall&edit">Edit the kitchen screen</a>' : ''}`; };
 function arrTap(d) {
-  if ('arr' in d) { arr = !arr; alog = []; draw(true); scrollTo(0, 0); return true; }
+  if ('arr' in d) { arr = !arr; alog = []; acol = ''; draw(true); scrollTo(0, 0); return true; }
+  if (d.acol) { acol = acol === d.acol ? '' : d.acol; draw(true); return true; }
+  if (d.ahue) { const v = tlist(); if (v.c[acol] !== d.ahue) tset({ ...v, c: { ...v.c, [acol]: d.ahue } }); return true; }
   if (d.eye) { const { o, h } = tlist(); tset({ o, h: h.includes(d.eye) ? h.filter(k => k !== d.eye) : [...h, d.eye] }); return true; }
   if ('aundo' in d) { const v = alog.pop(); if (v) { TL = v; mem.set('phone-cards', TL); draw(true); } return true; }
-  if ('astd' in d) { tset({ o: Object.keys(TC), h: [] }); return true; }
+  if ('astd' in d) { tset({ o: Object.keys(TC), h: [], c: { ...Shades.PHONE } }); return true; }
 }
 document.addEventListener('pointerdown', e => {
   const row = e.target.closest('.ar em')?.parentNode; if (!row || adrag) return;
+  if (acol) { acol = ''; row.parentNode.querySelector('.ah2')?.remove(); }
   const l = [...row.parentNode.children], from = l.indexOf(row), H = row.offsetHeight + 8, y0 = e.clientY, id = e.pointerId; let to = from; adrag = true; row.setPointerCapture(id); row.classList.add('up');
   row.onpointermove = q => { if (q.pointerId !== id) return; const y = Math.max(-from * H, Math.min((l.length - 1 - from) * H, q.clientY - y0)); to = from + Math.round(y / H); row.style.transform = `translateY(${y}px)`; l.forEach((x, i) => { if (x !== row) x.style.transform = i > from && i <= to ? `translateY(${-H}px)` : i < from && i >= to ? `translateY(${H}px)` : ''; }); };
   row.onpointerup = row.onpointercancel = q => { if (q.pointerId !== id) return; adrag = false; row.onpointermove = row.onpointerup = row.onpointercancel = null; if (q.type === 'pointercancel' || to === from) return draw(true); const v = tlist(); v.o.splice(to, 0, v.o.splice(from, 1)[0]); tset(v); };
@@ -499,7 +503,7 @@ const PAGE = {
       soon: card('Next 7 days', soon.map(([k, l]) => `<p class="day">${day(k)}</p>${l.map(eventRow).join('')}`).join(''), 'Nothing coming up.'),
     };
     return `<div class="hd"><b>${d.getDate()}</b><span>${day(t, { weekday: 'long' })}<small>${d.toLocaleDateString('en-AU', { month: 'long' })}</small></span><button data-arr>${ic('pencil')}Edit</button></div>`
-      + tlist().o.filter(k => !tlist().h.includes(k)).map(k => T[k]).join('')
+      + tlist().o.filter(k => !tlist().h.includes(k)).map(k => T[k].replace('class="card', `class="card sh sh-${tlist().c[k]}`)).join('')
       + '<a class="link" href="/?wall">See the whole wall</a>';
   },
   add() {
