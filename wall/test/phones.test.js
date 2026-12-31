@@ -40,3 +40,7 @@ test('only the two phones, the two things and this week are allowed, and an empt
   for (const d of [{}, undefined, { to: 'ivy', what: 'shop' }, { to: 'tamara', what: 'x' }, { to: '__proto__', what: 'shop' }, { to: 'tamara', what: 'workout' }, { to: 'tamara', what: 'workout', day: '2026-01-01', today: '2027-01-01' }]) await assert.rejects(p.send(r, d), { code: 400 });
   assert.throws(() => shopping({}), { code: 400 }); assert.equal(sent.length, 0);
 });
+test('someone else’s workout says whose it is, and only the household counts', () => {
+  const r = { 'wp/steven-2027-01-01': { o: 0, v: { w: 'gb' } } }; assert.equal(workout(r, '2027-01-01', '2027-01-01', 'steven')[0].title, 'Steven: Today’s workout'); assert.match(workout(r, '2027-01-01', '2027-01-01', 'steven')[0].message, /^Back and waist, about/);
+  assert.equal(workout(r, '2027-01-01', '2027-01-01')[0].title, 'Today’s workout'); assert.throws(() => workout(r, '2027-01-01', '2027-01-01', 'locky'), { code: 400 });
+});

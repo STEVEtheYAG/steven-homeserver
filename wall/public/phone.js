@@ -177,7 +177,7 @@ const aisles = (on, attr, off = () => false) => `<div class="gat">${GTAB.map(([k
 function finishPlan() {
   const ops = Plan.finish(R, D, { today: today(), rid, icon: t => /dinner|lunch|brunch|picnic/i.test(t) ? 'utensils' : 'calendar-days' });
   // Tamara's exercise days decide which workout is on which day
-  if (JSON.stringify(D.ex.t) !== JSON.stringify(D.was.ex.t)) ops.push(...Workouts.allot(wget, D.w, D.ex.t, today()).map(([k, v]) => [k, v && { o: 0, v }]));
+  if (JSON.stringify(D.ex.t) !== JSON.stringify(D.was.ex.t)) ops.push(...Workouts.allot(wall1, D.w, D.ex.t, today()).map(([k, v]) => [k, v && { o: 0, v }]));
   const n = l => l.filter(Boolean).length, ex = [...D.ex.s, ...D.ex.t].flat().length, c = (x, one) => `${x} ${x === 1 ? one : one === 'lunch' ? 'lunches' : one === 'grocery' ? 'groceries' : one + 's'}`;
   const rt = items('rt').length - D.off.filter(k => R[k]).length + D.plus.length;
   D.sum = [[n(D.din), c(n(D.din), 'dinner'), 'On the Food page'], [n(D.lun), c(n(D.lun), 'lunch'), 'On the Food page'], [D.shop.length, c(D.shop.length, 'grocery'), 'On the shopping list'],
@@ -360,29 +360,42 @@ function nudge() { if (opened === today()) return; opened = today(); const on = 
 
 // ---- workouts: the week, one day, then one move at a time. Same plan and rules as the wall
 let gday = '', gmove = '', gend = 0, gtick, gopen = '', gview = '', galways = false, gheld = 0;
-const wget = k => R[k]?.v, wkeys = () => Object.keys(R), wapply = (ops, say) => { if (ops?.length) change(ops.map(([k, v]) => [k, v && { o: 0, v }]), say); };
+// Whose workouts these are. The phone remembers, and '' shows the cards. Until someone's picked, the Today page shows Tamara's
+const wall1 = k => R[k]?.v, wall2 = () => Object.keys(R); let gwho = Workouts.PEOPLE.includes(mem.get('phone-gwho', '')) ? mem.get('phone-gwho', '') : '', gcards = !gwho, gme = Workouts.mine(wall1, wall2, gwho || 'tamara'), gevery = false;
+const wget = k => gme.get(k), wkeys = () => gme.keys(), wapply = (ops, say) => { if (ops?.length) change(gme.ops(ops).map(([k, v]) => [k, v && { o: 0, v }]), say); };
 const GT = { pink: ['#f0c6bd', '#5a2820'], blue: ['#c4d8ea', '#1f3d5a'], green: ['#c6ddc8', '#1f4430'], yellow: ['#f4e2ae', '#4a3a10'], grey: ['#ebe6da', '#4d5557'] }, gtint = c => `--c:${GT[c][0]};--t:${GT[c][1]}`, glook = id => gtint(Workouts.LOOK[id][0]);
-const sentNew = () => { const s = R['m/wsent']?.v.v; return !!s && s > mem.get('phone-wseen', ''); };
+const gseen = () => gme.own ? 'phone-wseen' : 'phone-wseen-' + gme.who, sentNew = () => { const s = wget('m/wsent')?.v; return !!s && s > mem.get(gseen(), ''); };
 const grest = () => { clearInterval(gtick); gtick = setInterval(() => { const l = Math.ceil((gend - Date.now()) / 1000), b = $('grest'); if (l <= 0) { gend = 0; clearInterval(gtick); if (b) draw(true); } else if (b) b.textContent = gclock(l); }, 250); }, gclock = l => `${Math.floor(l / 60)}:${String(l % 60).padStart(2, 0)}`;
 const gback = (label, to = '') => `<div class="tp"><button data-gback="${to}" aria-label="Back">${ic('chevron-left')}</button><span>${esc(label)}</span></div>`;
+// A card for each person, with what they have on today
+const gymWho = t => `<h1>Who’s working out?</h1>${Workouts.PEOPLE.map(w => { const m = Workouts.mine(wall1, wall2, w), n = esc(Workouts.of(m.get, Workouts.on(m.get, t), t).n); return `<button class="gwho" style="${tint(w)}" data-gwho="${w}"><i>${WHO[w][0][0]}</i><span>${WHO[w][0]}<small>${m.none() ? 'No plan yet' : m.blank(t) ? 'Nothing planned today' : `${Workouts.log(m.get, t)?.f ? 'Done today' : 'Today'}: ${n}`}</small></span>${ic('chevron-right')}</button>`; }).join('')}`;
+// Which session is on a day
+function gymPick() {
+  const id = Workouts.on(wget, gday), none = gme.blank(gday), D = day(gday, { weekday: 'long' });
+  return gback('Workouts') + `<h1>Pick for ${D}</h1><div class="g two">${[[false, 'Just this day'], [true, `Every ${D}`]].map(([v, n]) => `<button class="p ${gevery === v ? 'on' : ''}" data-gevery="${v ? 1 : ''}" aria-pressed="${gevery === v}">${n}</button>`).join('')}</div>
+    <section class="card">${Workouts.IDS.map(i => `<button class="row" data-gput="${i}" aria-pressed="${i === id && !none}"><span>${esc(Workouts.of(wget, i, gday).n)}${i === id && !none ? '<small>On this day now</small>' : ''}</span>${ic(i === id && !none ? 'check' : 'plus')}</button>`).join('')}</section>`;
+}
 function gymPage() {
   const t = today(), days = Workouts.week(t); if (!days.includes(gday)) { gday = t; gmove = gview = ''; }
+  if (gcards) return gymWho(t);
+  if (gview === 'pick') return gymPick();
   if (gview === 'check') return gymCheck(t);
   const all = Workouts.items(wget, gday), e = gmove && all.find(e => e.n === gmove); if (!e) gmove = ''; else return gview === 'swap' && e.at !== undefined ? gymSwap(e) : gymMove(e, all);
   const id = Workouts.on(wget, gday), w = Workouts.of(wget, id, gday), l = Workouts.log(wget, gday), ses = Workouts.session(id), ph = ses ? Workouts.phases(wget, gday) : [], nx = ses && Workouts.next(wget, gday), [n, N] = Workouts.count(wget, t), len = Workouts.length(wget, gday), b = Workouts.body(wget, gday), tk = Workouts.ticks(wget, gday);
   const here = ph.find(p => p.x.some(e => e.n === nx?.n))?.id, open = gopen || here, part = p => { const d = p.x.every(e => Workouts.over(wget, gday, e)), o = open === p.id;
     return `<section class="ph ${d ? 'd' : ''} ${p.id === here && !l?.f ? 'cur' : ''}" style="${gtint(p.c)}"><button data-gph="${p.id}" aria-expanded="${o}"><i>${d ? ic('check') : ph.indexOf(p) + 1}</i><span><b>${esc(p.n)}</b><small>${esc(o ? p.how : p.x.map(e => e.w ? e.w.map(x => x[0]).join(', ') : e.n).join(', '))}</small></span><em>${p.m} min</em></button>${o ? p.x.map(gymRow).join('') : ''}</section>`; };
-  return `<h1>Workouts</h1>${sentNew() ? `<button class="sent" data-gseen>${ic('check')}<span>Your week is ready<small>${N} sessions, sent from the wall</small></span></button>` : ''}${Workouts.checkDue(wget, wkeys(), t) ? `<button class="sent" data-gcheck>${ic('list')}<span>Weekly check-in<small>See what changes ${un(t).getDay() ? 'this' : 'next'} week</small></span></button>` : ''}
-    <div class="gw">${days.map(d => { const i = Workouts.on(wget, d), f = Workouts.log(wget, d)?.f; return `<button class="${d === gday ? 'on' : ''}" style="${glook(i)}" data-gday="${d}" aria-pressed="${d === gday}" aria-label="${day(d)}, ${esc(Workouts.of(wget, i, d).n)}${f ? ', done' : ''}"><small>${day(d, { weekday: 'short' })}</small><b>${f ? ic('check') : un(d).getDate()}</b></button>`; }).join('')}</div>
-    <section class="card gh" style="${glook(id)}"><h2>${esc(w.n)}</h2><p>${gday === t ? 'Today' : day(gday, { weekday: 'long' })}${l?.f ? ', done' : ses ? `, about ${Workouts.mins(wget, gday)} min` : ''}</p></section>
+  const none = gme.blank(gday), pick = gme.own || l?.f ? '' : `<button class="${none ? 'go' : 'alt'}" data-gpick>${none ? 'Pick a session' : 'Change this day'}</button>`;
+  return `<div class="ghd"><h1>${WHO[gwho][0]}</h1><button class="alt" data-gpeople>Change person</button></div>${sentNew() ? `<button class="sent" data-gseen>${ic('check')}<span>Your week is ready<small>${N} sessions, sent from the wall</small></span></button>` : ''}${Workouts.checkDue(wget, wkeys(), t) ? `<button class="sent" data-gcheck>${ic('list')}<span>Weekly check-in<small>See what changes ${un(t).getDay() ? 'this' : 'next'} week</small></span></button>` : ''}
+    <div class="gw">${days.map(d => { const i = Workouts.on(wget, d), f = Workouts.log(wget, d)?.f; return `<button class="${d === gday ? 'on' : ''}" style="${glook(i)}" data-gday="${d}" aria-pressed="${d === gday}" aria-label="${day(d)}, ${gme.blank(d) ? 'empty' : esc(Workouts.of(wget, i, d).n)}${f ? ', done' : ''}"><small>${day(d, { weekday: 'short' })}</small><b>${f ? ic('check') : un(d).getDate()}</b></button>`; }).join('')}</div>
+    <section class="card gh" style="${glook(id)}"><h2>${none ? 'Nothing planned' : esc(w.n)}</h2><p>${gday === t ? 'Today' : day(gday, { weekday: 'long' })}${l?.f ? ', done' : ses ? `, about ${Workouts.mins(wget, gday)} min` : ''}</p></section>
     ${gday > t ? '' : `<div class="did"><label><small>Weight, kg</small><input type="text" inputmode="decimal" data-gkg maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="Add" value="${b.kg ?? ''}"></label>${[['g', 'Gym'], ['w', 'Walk'], ['p', 'Pilates']].map(([f, n]) => `<button data-gdid="${f}" aria-pressed="${tk[f]}" class="${tk[f] ? 'on' : ''}">${n}</button>`).join('')}</div>`}
     ${ses && !l?.f && !Workouts.OLD.includes(id) ? `<div class="g">${[20, 45, 60].map(m => `<button class="p ${len === m ? 'on' : ''}" data-glen="${m}" aria-pressed="${len === m}">${m === 20 ? 'Short' : m === 45 ? '45 min' : 'Up to 60'}</button>`).join('')}</div>` : ''}`
-    + (ses ? ph.map(part).join('') : all.length ? `<section class="card">${all.map(gymRow).join('')}</section>` : '<p class="say">Nothing to do today.</p>')
+    + (ses ? ph.map(part).join('') : all.length ? `<section class="card">${all.map(gymRow).join('')}</section>` : none ? '' : '<p class="say">Nothing to do today.</p>') + (ses ? '' : pick)
     + (ses && nx && !l?.f ? `<button class="go" data-gopen="${esc(nx.n)}">${Object.keys(l?.x || {}).length ? 'Carry on' : 'Start'}</button>` : '')
     + (id === '3' || id === 'spare' ? card('Reformer safety', Workouts.SAFE.map(x => `<p class="gsafe">${x}</p>`).join('')) : '')
     + (id === 'rest' ? '' : `<button class="${ses && !l?.f && nx ? 'alt' : 'go'}" data-gdone>${l?.f ? 'Not done yet' : 'All done'}</button>`)
     + (ses && !l?.f && !Workouts.OLD.includes(id) ? '<button class="alt" data-gmix>Bored? Give me a fresh mix</button>' : '')
-    + (id === 'rest' ? '' : sendBtn('workout')) + `<button class="alt" data-gcheck>Progress and check-in</button>${ses ? '<button class="alt" data-gcopy>Copy the list for Notes</button>' : ''}<p class="say">${n} of ${N} sessions done this week.</p>`;
+    + (id === 'rest' ? '' : sendBtn('workout')) + (ses ? pick : '') + `<button class="alt" data-gcheck>Progress and check-in</button>${ses ? '<button class="alt" data-gcopy>Copy the list for Notes</button>' : ''}${N ? `<p class="say">${n} of ${N} sessions done this week.</p>` : ''}`;
 }
 const gymRow = e => { const d = Workouts.did(wget, gday, e), z = Workouts.skipped(wget, gday, e), c = Workouts.sets(wget, gday, e), a = Workouts.aim(wget, wkeys(), gday, e); return `<div class="row gm ${d ? 'd' : ''}"><button data-gtick="${esc(e.n)}" aria-pressed="${d}" aria-label="${esc(e.n)}, done"><i>${d ? ic('check') : c || ''}</i></button><button data-gopen="${esc(e.n)}"><span>${e.w ? e.w.map(([n, t]) => `${esc(n)}, ${esc(t)}`).join('<br>') : esc(e.n)}<small>${esc([z ? 'Skipped' : '', Workouts.say(e), a.kg && `${a.kg} kg`].filter(Boolean).join(', '))}</small></span>${ic('chevron-right')}</button></div>`; };
 function gymMove(e, all) {
@@ -416,7 +429,13 @@ function gymCheck(t) {
 function gcopy() { const a = document.createElement('textarea'); a.value = Workouts.words(wget, gday); a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(a); a.select(); a.setSelectionRange(0, a.value.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } a.remove(); toast(ok ? 'Copied. Paste it into Notes' : 'Couldn’t copy on this phone'); }
 function gymTap(d) {
   const top = () => { draw(true); scrollTo(0, 0); }, n = gmove;
-  if (d.gday) { gday = d.gday; gmove = gview = gopen = ''; draw(true); }
+  if (d.gwho || 'gpeople' in d) $('toast').hidden = true;
+  if (d.gwho) { gwho = d.gwho; mem.set('phone-gwho', gwho); gme = Workouts.mine(wall1, wall2, gwho); gcards = false; gday = today(); gmove = gview = gopen = ''; gend = 0; top(); }
+  else if ('gpeople' in d) { gcards = true; gmove = gview = ''; gend = 0; top(); }
+  else if ('gpick' in d) { gview = 'pick'; gevery = false; top(); }
+  else if ('gevery' in d) { gevery = !!d.gevery; draw(true); }
+  else if (d.gput) { const D = day(gday, { weekday: 'long' }), ops = gme.put(gday, d.gput, gevery, today()); gview = gopen = ''; wapply(ops, `${D} is ${Workouts.of(wget, d.gput, gday).n}${gevery ? ', every week' : ''}`); top(); }
+  else if (d.gday) { gday = d.gday; gmove = gview = gopen = ''; draw(true); }
   else if (d.gopen) { if (d.gopen !== gmove && gend < Date.now()) gend = 0; gmove = d.gopen; gview = gopen = ''; top(); }
   else if ('gback' in d) { if (d.gback !== 'move') { gmove = ''; gend = 0; } gview = ''; top(); }
   else if (d.gph) { const here = document.querySelector(`[data-gph="${d.gph}"]`)?.getAttribute('aria-expanded') === 'true'; gopen = here ? '-' : d.gph; draw(true); }
@@ -434,7 +453,7 @@ function gymTap(d) {
   else if ('gcheck' in d) { gview = 'check'; gmove = ''; top(); }
   else if ('gok' in d) { gview = ''; wapply([['m/wcheck', { v: Workouts.checkWeek(today()) }]]); top(); }
   else if ('gdone' in d) { const f = Workouts.log(wget, gday)?.f; wapply(Workouts.finish(wget, gday), f ? null : `${Workouts.of(wget, Workouts.on(wget, gday), gday).n}, done`); }
-  else if ('gseen' in d) { mem.set('phone-wseen', R['m/wsent']?.v.v || ''); draw(true); }
+  else if ('gseen' in d) { mem.set(gseen(), wget('m/wsent')?.v || ''); draw(true); }
   else if ('gcopy' in d) gcopy();
   else return false; return true;
 }
@@ -544,7 +563,7 @@ function sendSheet(what) {
     sending2 = true; show(); const n = WHO[w][0];
     // The server sends what it has, so anything just ticked has to be saved first
     for (let i = 0; i < 40 && unsent.size; i++) await new Promise(r => setTimeout(r, 100));
-    try { if (unsent.size) throw 0; const r = await fetch('/api/send', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Wall': '1' }, body: JSON.stringify({ to: w, what, day, today: today() }), signal: AbortSignal.timeout(60000) }); if (!r.ok) throw await r.json().catch(() => 0); toast(`Sent to ${n}’s phone`); }
+    try { if (unsent.size) throw 0; const r = await fetch('/api/send', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Wall': '1' }, body: JSON.stringify({ to: w, what, day, today: today(), ...(what === 'workout' ? { who: gme.who } : {}) }), signal: AbortSignal.timeout(60000) }); if (!r.ok) throw await r.json().catch(() => 0); toast(`Sent to ${n}’s phone`); }
     catch (x) { toast(x?.say || `That didn’t send to ${n}’s phone. Try again`); }
     sending2 = false; el.remove();
   };

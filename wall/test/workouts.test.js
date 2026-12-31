@@ -66,3 +66,20 @@ test('weight, ticks and measurements', () => {
 test('the check-in is about next week on a Sunday, and lists what goes up', () => { const s = store(); did(s, '2026-12-28', 'Hip thrust', '40', [10, 10, 10]); assert.equal(W.checkWeek('2027-01-03'), JM); assert.ok(W.checkDue(s.get, keys(s), '2027-01-03')); assert.deepEqual(W.review(s.get, keys(s), JM).rows[0], { n: 'Hip thrust', up: 1, say: 'Up from 40 to 45 kg' }); });
 test('bad workout records are refused', () => { for (const op of [['wl/soon', { o: 0, v: { w: '1', x: {} } }], ['wl/' + MON, { o: 0, v: { w: '9', x: {} } }], ['wl/' + MON, { o: 0, v: { w: '1', x: [] } }], ['ww/7', { o: 0, v: { w: '1' } }], ['wo/ga', { o: 0, v: { id: 'ga', n: 'x', w: [], x: [] } }], ['wo/ga', { o: 0, v: { id: 'ga', n: 'x', w: [], x: [{ q: 'nope', g: 'm', s: 3 }] } }], ['wb/' + MON, { o: 0, v: { kg: 5 } }], ['wm/' + MON, { o: 0, v: { neck: 30 } }], ['wl/' + MON, { o: 0, v: { w: 'ga', x: {}, r: { a: ['9'] } } }], ['wo/walk', { o: 0, v: { id: 'walk', n: 'x', w: [], x: [{ n: 'a', g: 'm', s: 1, r: 1 }] } }]]) assert.ok(badOp(op), JSON.stringify(op)); });
 test('every session as written can be saved', () => { for (const w of W.LIB) assert.equal(badOp(['wo/' + w.id, { o: 0, v: w }]), null, w.n); });
+// ---- one person each
+const person = (s, who) => { const m = W.mine(s.get, () => Object.keys(s.R), who); return { ...m, go: ops => s.go(m.ops(ops)) }; };
+test('everyone else starts with an empty week, and Tamara’s is as it was', () => {
+  const s = store(), a = person(s, 'steven'), t = person(s, 'tamara'); assert.ok(a.none()); assert.ok(W.week(MON).every(d => a.blank(d) && W.on(a.get, d) === 'rest')); assert.deepEqual(W.count(a.get, SAT), [0, 0]);
+  assert.ok(!t.none()); assert.ok(W.week(MON).every(d => !t.blank(d) && W.on(t.get, d) === W.on(s.get, d)));
+});
+test('one person’s sessions, ticks and weights never touch another’s', () => {
+  const s = store(), p = Object.fromEntries(W.PEOPLE.map(w => [w, person(s, w)])), was = names(s);
+  p.steven.go(p.steven.put(MON, 'gb', false, MON)); p.steven.go(W.done(p.steven.get, p.steven.keys(), MON, W.items(p.steven.get, MON)[1].n, 0)); p.steven.go(W.weigh(p.steven.get, MON, '80')); p.steven.go(W.measure(p.steven.get, MON, 'waist', '80')); p.steven.go(W.step(p.steven.get, 'gb', W.of(p.steven.get, 'gb', MON).x[0].n, 's', 1, MON));
+  assert.ok(Object.keys(s.R).length >= 5); assert.ok(Object.keys(s.R).every(k => /^w[a-z]\/steven-/.test(k))); assert.deepEqual(names(s), was); assert.equal(W.log(s.get, MON), null); assert.ok(!W.changed(s.get, 'gb')); assert.ok(W.changed(p.steven.get, 'gb')); assert.ok(p.ivy.none());
+  p.tamara.go(W.finish(p.tamara.get, TUE)); assert.ok(s.R['wl/' + TUE].f); assert.equal(W.log(p.steven.get, TUE), null); assert.deepEqual(p.tamara.keys(), ['wl/' + TUE]); assert.ok(p.steven.keys().includes('wl/' + MON));
+});
+test('filling an empty week: the same session can go on two days, and rest counts as picked', () => {
+  const s = store(), a = person(s, 'ivy'); a.go(a.put(MON, 'walk', true, MON)); a.go(a.put(WED, 'walk', true, MON)); assert.equal(W.on(a.get, MON), 'walk'); assert.equal(W.on(a.get, WED), 'walk'); assert.equal(W.on(a.get, '2026-12-30'), 'walk');
+  a.go(a.put(TUE, 'rest', false, MON)); assert.ok(!a.blank(TUE)); assert.ok(a.blank(FRI)); assert.equal(W.on(a.get, FRI), 'rest');
+});
+test('names only go in front of workout records, and only the household’s', () => { for (const k of ['wl/locky-' + MON, 'wl/steven-soon', 'wp/ivy-steven-' + MON]) assert.ok(badOp([k, { o: 0, v: k[1] === 'p' ? { w: 'ga' } : { w: 'ga', x: {} } }]), k); assert.equal(badOp(['wl/steven-' + MON, null]), null); });
