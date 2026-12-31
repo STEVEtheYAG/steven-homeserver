@@ -10,7 +10,7 @@ The one place for the code, settings and notes of the home server.
 | `host/` | Background services and the nightly job |
 | `docs/setup.md` | What runs where |
 | `docs/decisions.md` | What Steven chose, and why |
-| `docs/install-from-github.md` | How updates would reach the server (proposal) |
+| `docs/install-from-github.md` | How updates reach the server |
 
 **Never put in here:** passwords, keys, `.env` files, family photos, health details, or anything from `~/family-wall-data`.
 
