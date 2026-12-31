@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sets the wall screen's brightness to the one picked in Settings, or 20% while the screensaver is on. Runs on the server as a user service.
+"""Sets the wall screen's brightness to the one picked in Settings, or the screensaver's own level while that is on: 100%, or 40% from 8 pm to 6 am. Runs on the server as a user service.
 Uses the screen's own backlight when it answers, and dims the picture when it doesn't."""
 import json, os, re, subprocess, time
 
@@ -12,16 +12,20 @@ def picked(path):
     except (OSError, ValueError, KeyError, TypeError): return None
     return min(100, max(20, v))
 
-RESTING = 20
+DAY, NIGHT = 100, 40
+
+def saver_level(hour):
+    """The screensaver's brightness at this hour, 0 to 23."""
+    return NIGHT if hour >= 20 or hour < 6 else DAY
 
 def resting(path):
     try:
         with open(path) as f: return json.load(f)['rest'] is True
     except (OSError, ValueError, KeyError, TypeError): return False
 
-def wanted(bri, rest, dimmed=False):
+def wanted(bri, rest, dimmed=False, hour=12):
     """What the screen should be at now. dimmed: it was dimmed here before, so it has to be brought back."""
-    if rest: return RESTING
+    if rest: return saver_level(hour)
     return 100 if bri is None and dimmed else bri
 
 def run(*cmd):
@@ -52,7 +56,7 @@ def main():
         try: m = os.stat(path).st_mtime_ns
         except OSError: m = None
         if m != seen: bri, seen = picked(path), m
-        v, now = wanted(bri, resting(saver), done is not None), time.monotonic()
+        v, now = wanted(bri, resting(saver), done is not None, time.localtime().tm_hour), time.monotonic()
         # Again every minute while only the picture can be dimmed: a restarted desktop forgets it
         if v is not None and (v != done or how != 'backlight' and now - at > 60):
             was, how = how, apply(v)

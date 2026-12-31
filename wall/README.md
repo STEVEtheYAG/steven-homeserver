@@ -61,7 +61,7 @@ Weather by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Icons by [Lucide](
 
 **Talk:** the green Talk tab on the right edge listens until you stop speaking, then plays a song or adds to To do or Shopping. `ears/` is a small container (`family-ears`, no open ports, set up by `scripts/voice.sh`) that turns the sound into words with Whisper small.en. The sound and words are never saved. `server/voice.js` has the phrases it knows, and searches Spotify with the ID and secret saved by `scripts/spotify-key.sh` in `spotify.json`, because Home Assistant can't search by song name. Browsers only allow the microphone at `localhost`, so the tab only shows on the kitchen screen. It needs a USB microphone.
 
-**Brightness:** in Settings, 20% to 100%, saved as `m/bri`. `monitor/screen.py` (user service `family-screen`, set up by `scripts/screen.sh`) sets it on the server's own screen. It uses the screen's backlight through `ddcutil` when that works, and dims the picture with `xrandr` when it doesn't. Test it with `python3 test/screen_test.py`.
+**Brightness:** in Settings, 20% to 100%, saved as `m/bri`. The screensaver has its own level: 100%, or 40% from 8 pm to 6 am. `monitor/screen.py` (user service `family-screen`, set up by `scripts/screen.sh`) sets it on the server's own screen. It uses the screen's backlight through `ddcutil` when that works, and dims the picture with `xrandr` when it doesn't. Test it with `python3 test/screen_test.py`.
 
 **Volume:** `vset` in `public/wall.js` moves the slider at once, sends one change at a time, and always finishes on the newest value.
 
