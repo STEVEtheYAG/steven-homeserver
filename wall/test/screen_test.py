@@ -26,6 +26,8 @@ class Screen(unittest.TestCase):
         self.assertEqual(S.levels('HDMI-1 disconnected (normal)\nDP-3 connected 1920x1080+0+0 (0x49e)\n\tGamma:      1.0:1.0:1.0\n\tBrightness: 0.60\n\tCRTC: 0\n'), {'DP-3': '0.60'})
         self.assertEqual(S.levels(None), {})
     def test_rest(self):
-        self.assertEqual([S.wanted(80, True), S.wanted(80, False), S.wanted(None, False), S.wanted(None, False, True)], [20, 80, None, 100])
+        self.assertEqual([S.wanted(80, False), S.wanted(None, False), S.wanted(None, False, True)], [80, None, 100])
+        self.assertEqual([S.wanted(80, True, True, h) for h in (0, 5, 6, 12, 19, 20, 23)], [40, 40, 100, 100, 100, 40, 40])
+        self.assertEqual(S.wanted(80, False, True, 21), 80)  # in use at night: the picked level
 
 unittest.main()
