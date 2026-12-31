@@ -1,5 +1,6 @@
-// Tamara's workouts: the sessions, which day each one is on, and what's been done. The wall and the phone both use this.
+// The household's workouts: the sessions, which day each one is on, and what's been done. The wall and the phone both use this.
 // Records: wo/<id> a session that's been changed, ww/<0-6> the usual session for a weekday (Sunday is 0), wp/<date> just that day, wl/<date> what was done.
+// Those are Tamara's. Everyone else's are the same with their name in front, such as wl/steven-<date>, and `mine` turns one into the other.
 // Phone only: wb/<date> weight and what was ticked that day, wm/<date> measurements.
 // In a log: w session, x sets done, k weights, r reps, c moves swapped that day, z skipped, t minutes chosen, s short version, f finished.
 // Everything has a starting value here, so a record only exists once something is changed. `get` looks up a record's value by its key, `keys` lists them all.
@@ -168,16 +169,17 @@
   }
 
   // Put a session on a day. If it was already on another day still to come that week, the two swap, so nothing is lost or doubled
-  function move(get, k, id, every, t) {
+  // With swap off, it's only ever put on the day asked for
+  function move(get, k, id, every, t, trade = true) {
     const was = on(get, k), ops = []; if (log(get, k)?.f) return ops;
     const put = (d, w) => ops.push(['wp/' + d, { w }]), days = week(k);
     if (every) {
-      const i = dow(k), old = usual(get, i), j = id === old ? -1 : [1, 2, 3, 4, 5, 6, 0].find(j => j !== i && usual(get, j) === id);
+      const i = dow(k), old = usual(get, i), j = id === old || !trade ? -1 : [1, 2, 3, 4, 5, 6, 0].find(j => j !== i && usual(get, j) === id);
       ops.push(['ww/' + i, { w: id }]); if (j >= 0) ops.push(['ww/' + j, { w: old }]);
       // This week follows the new pattern on those days, except where something's already been done
       for (const d of days) if ([i, j].includes(dow(d)) && !log(get, d)?.f && get('wp/' + d)) ops.push(['wp/' + d, null]);
     } else if (id !== was) {
-      const o = days.find(d => d !== k && d >= t && on(get, d) === id && !log(get, d)?.f); put(k, id); if (o) { put(o, was); if (log(get, o)) ops.push(['wl/' + o, null]); }
+      const o = trade && days.find(d => d !== k && d >= t && on(get, d) === id && !log(get, d)?.f); put(k, id); if (o) { put(o, was); if (log(get, o)) ops.push(['wl/' + o, null]); }
     }
     if (id !== was && log(get, k)) ops.push(['wl/' + k, null]);
     return ops;
@@ -233,5 +235,15 @@
     for (const d of week(w)) if (session(on(get, d))) for (const e of items(get, d)) { if (e.g === 'w' || seen.has(e.n)) continue; seen.add(e.n); const a = aim(get, keys, d, e); if (a.up !== undefined) rows.push({ n: e.n, up: a.up, say: a.up && a.from ? `${a.up > 0 ? 'Up' : 'Down'} from ${a.from} to ${a.kg} kg` : a.say }); else if (!before.has(e.n)) news.push(e.n); }
     return { rows: rows.sort((a, b) => Math.abs(b.up) - Math.abs(a.up)), news };
   }
-  return { LIB, IDS, OLD: Object.keys(OLD), POOL, MOVES, LOOK, CUE, SPRING, SAFE, UNITS, REST, PARTS, WORK, add, week, of, on, log, usual, session, kind, say, rounds, length, setLength, items, phases, mins, sets, did, skipped, over, mark, tick, skip, finish, short, lift, reps, unit, counts, last, aim, shown, done, copy, about, options, swap, mix, move, allot, step, drop, join, all, changed, reset, steps, next, count, words, body, ticks, toggle, weigh, averages, measured, measureDue, measure, checkWeek, checkDue, review };
+  // ---- whose workouts. Tamara's records have no name in them, as Tamara was here first. Everyone else starts with an empty week and fills it in
+  const PEOPLE = ['tamara', 'steven', 'ivy'], OWN = /^(w[olpwbm])\/(?:(steven|ivy)-)?(.+)$/;
+  // One person's view of the records: get and keys to look things up, ops to turn changes back into theirs
+  function mine(all, list, who) {
+    const own = who === 'tamara', to = q => own ? q : OWN.test(q) ? q.replace('/', `/${who}-`) : ['m/wcheck', 'm/wsent'].includes(q) ? `${q}-${who}` : q;
+    const get = q => all(to(q)) ?? (!own && q.startsWith('ww/') ? { w: 'rest' } : undefined), ops = l => l && l.map(([q, v]) => [to(q), v]);
+    // blank: nobody has said what this day is yet. none: that goes for every day
+    const blank = k => !own && !all(to('wp/' + k)) && !all(to('ww/' + dow(k))) && !log(get, k), keys = () => list().flatMap(q => { const m = OWN.exec(q); return !m ? [q] : (m[2] || 'tamara') === who ? [`${m[1]}/${m[3]}`] : []; });
+    return { who, own, get, keys, ops, blank, none: () => !own && !keys().some(q => /^w[wpl]\//.test(q)), put: (k, id, every, t) => blank(k) && id === 'rest' && !every ? [['wp/' + k, { w: id }]] : move(get, k, id, every, t, own) };
+  }
+  return { PEOPLE, mine, LIB, IDS, OLD: Object.keys(OLD), POOL, MOVES, LOOK, CUE, SPRING, SAFE, UNITS, REST, PARTS, WORK, add, week, of, on, log, usual, session, kind, say, rounds, length, setLength, items, phases, mins, sets, did, skipped, over, mark, tick, skip, finish, short, lift, reps, unit, counts, last, aim, shown, done, copy, about, options, swap, mix, move, allot, step, drop, join, all, changed, reset, steps, next, count, words, body, ticks, toggle, weigh, averages, measured, measureDue, measure, checkWeek, checkDue, review };
 });

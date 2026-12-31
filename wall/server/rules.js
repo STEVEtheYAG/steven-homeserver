@@ -1,5 +1,6 @@
 // What may be stored, and in what shape. One bad record must never be able to blank the wall.
 const { ID } = require('./ha'), { IDS, OLD, POOL, UNITS, session } = require('../public/workouts');
+const PERSON = /^(steven|ivy)-/; // whose workout it is, in front of the key. Tamara's have none
 const WHO = new Set(['family', 'steven', 'tamara', 'ivy']);
 const str = (v, n = 80) => typeof v === 'string' && v.length <= n;
 const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b;
@@ -34,7 +35,7 @@ const CHECK = {
   ww: (v, k) => only(v, ['w']) && DAY.has(v.w) && /^[0-6]$/.test(k), wp: (v, k) => only(v, ['w']) && DAY.has(v.w) && date(k),
   wl: (v, k) => only(v, ['w', 'x', 'k', 'r', 'c', 'z', 't', 's', 'f']) && DAY.has(v.w) && date(k) && flag(v.s) && flag(v.f) && map(v.x, n => Number.isInteger(n) && num(n, 1, 10)) && (v.k === undefined || map(v.k, a => Array.isArray(a) && a.length <= 10 && a.every(t => str(t, 12))))
     && (v.r === undefined || map(v.r, a => Array.isArray(a) && a.length <= 10 && a.every(n => n === '' || int(n, 0, 600)))) && (v.c === undefined || map(v.c, t => str(t, 60) && t.length > 0)) && (v.z === undefined || Array.isArray(v.z) && v.z.length <= 20 && v.z.every(t => str(t, 60))) && [undefined, 45, 60].includes(v.t),
-  // Tamara's weight, what was ticked, and measurements. Shown on the phone only
+  // Weight, what was ticked, and measurements. Shown on the phone only
   wb: (v, k) => only(v, ['kg', 'g', 'w', 'p']) && date(k) && (v.kg === undefined || num(v.kg, 30, 250)) && [v.g, v.w, v.p].every(flag),
   wm: (v, k) => only(v, ['waist', 'hips', 'shoulders', 'thigh']) && date(k) && Object.keys(v).length > 0 && Object.values(v).every(n => num(n, 20, 250)),
   m: v => only(v, ['v']) && str(v.v, 40)
@@ -47,7 +48,8 @@ function badOp(op) {
   if (!m || !Object.hasOwn(CHECK, m[1])) return 'unknown key';
   if (rec === null) return null;
   if (!rec || typeof rec !== 'object' || !only(rec, ['o', 'v']) || !num(rec.o, -1e6, 1e6) || !rec.v || typeof rec.v !== 'object') return `bad record ${key}`;
-  if (rec.v.id !== undefined && String(rec.v.id) !== m[2]) return `id mismatch ${key}`;
-  return CHECK[m[1]](rec.v, m[2]) ? null : `bad ${key}`;
+  const id = /^w[olpwbm]$/.test(m[1]) ? m[2].replace(PERSON, '') : m[2];
+  if (rec.v.id !== undefined && String(rec.v.id) !== id) return `id mismatch ${key}`;
+  return CHECK[m[1]](rec.v, id) ? null : `bad ${key}`;
 }
 module.exports = { badOp };

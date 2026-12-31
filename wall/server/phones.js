@@ -16,11 +16,12 @@ function shopping(recs) {
   const p = pieces(names), t = `Shopping list, ${names.length} ${names.length === 1 ? 'thing' : 'things'}`;
   return p.map((message, i) => ({ title: p.length > 1 ? `${t} (${i + 1} of ${p.length})` : t, message, tag: `wall-shop-${i + 1}`, open: 'shop' }));
 }
-function workout(recs, day, today) {
-  const get = k => recs[k]?.v, days = /^\d{4}-\d\d-\d\d$/.test(day) && /^\d{4}-\d\d-\d\d$/.test(today) ? Workouts.week(today) : [];
+function workout(recs, day, today, who = 'tamara') {
+  if (!Workouts.PEOPLE.includes(who)) throw no(400, 'Not allowed');
+  const { get } = Workouts.mine(k => recs[k]?.v, () => Object.keys(recs), who), days = /^\d{4}-\d\d-\d\d$/.test(day) && /^\d{4}-\d\d-\d\d$/.test(today) ? Workouts.week(today) : [];
   if (!days.includes(day)) throw no(400, 'That day isn’t in this week');
   const id = Workouts.on(get, day), name = Workouts.of(get, id, day).n, d = new Date(day + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'long', timeZone: 'UTC' });
-  return [{ title: day === today ? 'Today’s workout' : `${d}’s workout`, message: `${name}${Workouts.session(id) ? `, about ${Workouts.mins(get, day)} min` : ''}. Tap to open it.`, tag: 'wall-workout', open: 'gym' }];
+  return [{ title: `${who === 'tamara' ? '' : who[0].toUpperCase() + who.slice(1) + ': '}${day === today ? 'Today' : d}’s workout`, message: `${name}${Workouts.session(id) ? `, about ${Workouts.mins(get, day)} min` : ''}. Tap to open it.`, tag: 'wall-workout', open: 'gym' }];
 }
 
 class Phones {
@@ -38,9 +39,9 @@ class Phones {
     return out;
   }
   async ready() { const f = await this.find(); return Object.fromEntries(WHO.map(w => [w, !!f[w]])); }
-  async send(recs, { to, what, day, today } = {}) {
+  async send(recs, { to, what, day, today, who } = {}) {
     if (!WHO.includes(to) || !['shop', 'workout'].includes(what)) throw no(400, 'Not allowed');
-    const list = what === 'shop' ? shopping(recs) : workout(recs, day, today), service = (await this.find())[to];
+    const list = what === 'shop' ? shopping(recs) : workout(recs, day, today, who), service = (await this.find())[to];
     if (!service) throw no(409, 'That phone isn’t set up for alerts yet');
     const call = (message, title, data) => this.ha.ask({ type: 'call_service', domain: 'notify', service, service_data: { message, ...(title ? { title } : {}), data } }, 20000);
     // Sending again replaces the last alert. Only the first part makes a sound
