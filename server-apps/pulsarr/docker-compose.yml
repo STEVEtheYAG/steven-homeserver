@@ -1,0 +1,38 @@
+services:
+  pulsarr:
+    image: lakker/pulsarr:latest
+    container_name: pulsarr
+    ports:
+      - "3003:3003"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PUID=1000
+      - PGID=1000
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - arrstack_default
+
+  apprise:
+    image: caronc/apprise:latest
+    container_name: apprise
+    environment:
+      - TZ=Australia/Melbourne
+      - PUID=1000
+      - PGID=1000
+      - APPRISE_STATEFUL_MODE=simple
+      - APPRISE_WORKER_COUNT=1
+      - APPRISE_DEFAULT_FORMAT=text
+    volumes:
+      - ./apprise/config:/config
+      - ./apprise/plugin:/plugin
+      - ./apprise/attach:/attach
+    restart: unless-stopped
+    networks:
+      - arrstack_default
+
+networks:
+  arrstack_default:
+    external: true

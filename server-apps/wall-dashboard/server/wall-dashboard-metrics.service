@@ -1,0 +1,14 @@
+[Unit]
+Description=Wall dashboard read-only server metrics
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/wall-dashboard/server/collect.py --output %h/wall-dashboard/app/monitoring/metrics.json --interval 15
+WorkingDirectory=%h/wall-dashboard
+Restart=on-failure
+RestartSec=5
+UMask=0022
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

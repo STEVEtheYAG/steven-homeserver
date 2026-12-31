@@ -1,0 +1,11 @@
+[Unit]
+Description=Wall Touchscreen Dashboard
+
+[Service]
+Type=simple
+ExecStartPre=/bin/bash -c 'until curl -fsS http://localhost:8099/ >/dev/null; do sleep 2; done'
+ExecStart=/usr/bin/env firefox --no-remote --kiosk "http://localhost:8099/?awake"
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=60
+TimeoutStopSec=30

@@ -1,0 +1,10 @@
+# Temporary, for the Ecovacs vacuum. Remove with: bash ~/home-assistant/ecovacs-patch/undo.sh
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
+    volumes:
+      - ./ecovacs-patch/authentication.py:/usr/local/lib/python3.14/site-packages/deebot_client/authentication.py:ro
+      - ./ecovacs-patch/config_flow.py:/usr/src/homeassistant/homeassistant/components/ecovacs/config_flow.py:ro
+      - ./ecovacs-patch/controller.py:/usr/src/homeassistant/homeassistant/components/ecovacs/controller.py:ro
+      - ./ecovacs-patch/neo2.py:/usr/local/lib/python3.14/site-packages/deebot_client/commands/json/neo2.py:ro
+      - ./ecovacs-patch/eyfj07.py:/usr/local/lib/python3.14/site-packages/deebot_client/hardware/eyfj07.py:ro

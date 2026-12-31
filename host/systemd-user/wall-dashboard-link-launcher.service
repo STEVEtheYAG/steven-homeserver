@@ -1,0 +1,11 @@
+[Unit]
+Description=Wall Dashboard Touchscreen Browser Launcher
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/wall-dashboard/server/touch_link_bridge.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

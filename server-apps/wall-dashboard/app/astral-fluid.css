@@ -1,0 +1,278 @@
+
+/* Actual night-sky background layer */
+html.astral-ui .bg {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  background-color: #050914 !important;
+  background-image: var(--astral-sky) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+html.astral-ui .bg::before,
+html.astral-ui .bg::after {
+  display: none !important;
+}
+
+html.astral-ui .bg #meteor-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 1 !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+}
+
+/* Open desktop workspace */
+html.astral-ui #app.app {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100dvh !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 9px 12px 78px !important;
+  background: transparent !important;
+  overflow: hidden !important;
+}
+
+html.astral-ui #app > main:not([hidden]) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100% !important;
+  background: transparent !important;
+}
+
+html.astral-ui #hub-page:not([hidden]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+#mod-page-title,
+#hub-page #greeting,
+.mod-toolbar {
+  display: none !important;
+}
+
+html.astral-ui .hub-header {
+  min-height: 66px !important;
+  background: transparent !important;
+  border-bottom: 1px solid #b4c9ef18 !important;
+}
+
+html.astral-ui #today-clock {
+  font-size: clamp(40px, 4vw, 66px) !important;
+  font-weight: 400 !important;
+}
+
+html.astral-ui #wx.astral-weather {
+  height: 82px !important;
+}
+
+/* Floating bottom dock */
+html.astral-ui #rail.rail {
+  position: fixed !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: 9px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: max-content !important;
+  max-width: calc(100vw - 24px) !important;
+  height: 60px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 7px 10px !important;
+  z-index: 20 !important;
+  background: rgba(12, 21, 39, .76) !important;
+  border: 1px solid #b4c9ef2c !important;
+  border-radius: 19px !important;
+  box-shadow: 0 8px 28px #0004 !important;
+  backdrop-filter: blur(18px) !important;
+}
+
+#rail .mod-rail-pages,
+#rail .mod-rail-footer {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  width: auto !important;
+  align-self: center !important;
+  align-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 6px !important;
+}
+
+#rail .mod-rail-pages {
+  min-width: 0;
+  flex: 1 1 auto !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none;
+}
+
+#rail .mod-rail-footer {
+  flex: 0 0 auto !important;
+  border-top: none !important;
+  border-left: 1px solid #b4c9ef26 !important;
+  padding-left: 8px !important;
+}
+
+#rail .rail-label {
+  display: none !important;
+}
+
+#rail .rail-btn,
+#rail .rail-btn.active {
+  display: grid !important;
+  place-items: center !important;
+  position: relative !important;
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: #adbedb !important;
+  transition: transform .18s ease, background .18s ease !important;
+}
+
+#rail .rail-btn.active {
+  color: #91ddff !important;
+  background: #7dd3fc20 !important;
+}
+
+#rail .rail-btn::before {
+  display: none !important;
+}
+
+#rail .rail-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #91ddff;
+  transform: translateX(-50%);
+}
+
+#rail .rail-btn:hover {
+  transform: translateY(-3px);
+  background: #ffffff12 !important;
+}
+
+/* Fluid widget movement */
+.mod-grid {
+  display: block !important;
+  position: relative !important;
+  min-width: 0 !important;
+  background: transparent !important;
+}
+
+.mod-grid > .modular-widget {
+  position: absolute !important;
+  transition:
+    left 220ms cubic-bezier(.2,.75,.25,1),
+    top 220ms cubic-bezier(.2,.75,.25,1),
+    width 220ms cubic-bezier(.2,.75,.25,1),
+    height 220ms cubic-bezier(.2,.75,.25,1),
+    opacity 160ms ease !important;
+  background: #07101f33 !important;
+  background-image: none !important;
+  border: 1px solid #b4c9ef26 !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+}
+
+.mod-grid > .mod-empty {
+  position: absolute !important;
+  inset: 0;
+}
+
+.mod-grid > .mod-dragging {
+  transition: none !important;
+  z-index: 9 !important;
+  opacity: .92 !important;
+  outline: 1px solid #91ddff !important;
+}
+
+.mod-grid > .mod-invalid {
+  outline: 2px solid #ff6f83 !important;
+}
+
+.mod-grid > .mod-ghost {
+  position: absolute !important;
+  z-index: 8;
+  pointer-events: none;
+  background: #91ddff10 !important;
+  outline: 1px dashed #91ddff99 !important;
+}
+
+.mod-fluid-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  background: transparent !important;
+  pointer-events: none !important;
+}
+
+.mod-fluid-top {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 3px;
+}
+
+.mod-fluid-floating {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+
+.mod-fluid-top .mod-icon,
+.mod-fluid-layer .mod-resize {
+  pointer-events: auto !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: #09132340 !important;
+  color: #a5c9e8 !important;
+  border-radius: 6px !important;
+}
+
+.mod-fluid-layer .mod-resize {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  margin: 0 !important;
+  opacity: .7;
+  touch-action: none;
+}
+
+.mod-fluid-top .mod-move {
+  touch-action: none;
+  cursor: grab;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-grid > .modular-widget,
+  #rail .rail-btn {
+    transition: none !important;
+  }
+}

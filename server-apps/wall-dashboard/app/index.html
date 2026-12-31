@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Home Hub - Liquid Glass Preview</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="redesign.css">
+  <link rel="stylesheet" href="hub.css">
+  <link rel="stylesheet" href="modular.css">
+  <link rel="stylesheet" href="liquid.css">
+  <link rel="stylesheet" href="server-monitor.css">
+  <link rel="stylesheet" href="premium.css?v=3">
+<link rel="stylesheet" href="weather-embed.css?v=1">
+<link rel="stylesheet" href="astral.css?v=2">
+<link rel="stylesheet" href="meteor-sky.css?v=1"><link rel="stylesheet" href="astral-fluid.css?v=1"><link rel="stylesheet" href="profile-landing.css?v=1"><link rel="stylesheet" href="touch-tools.css?v=1"><link rel="stylesheet" href="household-board.css?v=1"></head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <div id="app" class="app">
+    <nav class="rail" id="rail" aria-label="Dashboard navigation"></nav>
+
+    <main id="hub-page" class="hub-page">
+      <header class="hub-header">
+        <div class="hub-identity">
+          <h1 id="greeting" class="greeting"></h1>
+          <div id="today-day" class="today-day"></div>
+          <div class="hub-countdown-line"><div id="countdowns" class="countdowns"></div><span class="demo-mark" id="demo-mark" hidden>Demo data</span></div>
+        </div>
+        <div class="hub-time"><div id="today-clock" class="today-clock"></div></div>
+        <div class="wx hub-wx" id="wx">
+          <div class="wx-now"><span id="wx-icon" class="wx-icon"></span><span id="wx-temp" class="wx-temp">--°</span></div>
+          <div class="wx-details">
+            <div class="wx-location">Carrum Downs</div>
+            <div class="wx-range"><span><i data-icon="arrow-down" data-size="18"></i><b id="wx-lo">--°</b></span><span><i data-icon="arrow-up" data-size="18"></i><b id="wx-hi">--°</b></span></div>
+            <div class="wx-wind"><i data-icon="wind" data-size="18"></i><span id="wx-wind">--</span></div>
+          </div>
+        </div>
+      </header>
+      <div class="hub-content">
+        <section class="card today hub-agenda">
+          <div class="today-head">
+            <div class="widget-title"><i data-icon="calendar-days" data-size="26"></i><h2>Today's agenda</h2></div>
+            <button id="add-today" class="pill-btn primary"><i data-icon="plus" data-size="22"></i> Add</button>
+          </div>
+          <div id="next-banner" class="next-banner" hidden></div>
+          <div id="today-allday" class="allday"></div>
+          <div id="today-scroll" class="hours-scroll today-scroll"><div id="today-hours" class="hours"></div></div>
+          <button class="agenda-calendar" id="hub-open-calendar"><span>Open calendar</span><i data-icon="chevron-right" data-size="23"></i></button>
+        </section>
+        <section class="hub-widgets" aria-label="Household widgets">
+          <article class="card hub-widget">
+            <header class="widget-head"><div class="widget-title"><i data-icon="list-todo" data-size="25"></i><h2>Chores today</h2></div><button class="widget-more" id="open-chores" aria-label="Manage chores"><i data-icon="chevron-right" data-size="24"></i></button></header>
+            <div class="progress-row"><span id="chore-progress-label"></span><div class="progress-track" role="progressbar" aria-label="Daily chores" aria-valuemin="0" aria-valuemax="100" id="chore-progress"><div id="chore-progress-fill"></div></div></div>
+            <div class="widget-list" id="hub-chores"></div>
+          </article>
+          <article class="card hub-widget reminders-widget">
+            <header class="widget-head"><div class="widget-title"><i data-icon="bell" data-size="25"></i><h2>Reminders</h2><span class="widget-count urgent-count" id="rem-badge" hidden></span></div><button class="widget-more" id="open-rem" aria-label="Manage reminders"><i data-icon="chevron-right" data-size="24"></i></button></header>
+            <div class="widget-list" id="hub-reminders"></div>
+          </article>
+          <article class="card hub-widget">
+            <header class="widget-head"><div class="widget-title"><i data-icon="check" data-size="25"></i><h2>To-do</h2><span class="widget-count" id="todo-count" hidden></span></div><button class="widget-more" id="open-todo" aria-label="Manage to-do list"><i data-icon="chevron-right" data-size="24"></i></button></header>
+            <div class="widget-list" id="hub-todos"></div>
+          </article>
+          <article class="card hub-widget controls-widget">
+            <header class="widget-head"><div class="widget-title"><i data-icon="house" data-size="25"></i><h2>Quick controls</h2></div></header>
+            <div class="quick-grid">
+              <button class="quick-tile" data-dest="Lights"><i data-icon="lightbulb" data-size="28"></i><span><b>Lights</b><small id="hub-lights-status">Not connected</small></span></button>
+              <button class="quick-tile" data-dest="Robo vac"><i data-icon="bot" data-size="28"></i><span><b>Vacuum</b><small>Not connected</small></span></button>
+              <button class="quick-tile" data-dest="Cameras"><i data-icon="cctv" data-size="28"></i><span><b>Cameras</b><small>Not connected</small></span></button>
+              <button class="quick-tile" data-dest="Energy"><i data-icon="zap" data-size="28"></i><span><b>Energy</b><small>Not connected</small></span></button>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <main id="calendar-page" class="calendar-page" hidden>
+      <header class="calendar-header">
+        <nav class="tabs" role="tablist" id="tabs" aria-label="Calendars"></nav>
+        <div class="calendar-header-right"><span class="demo-mark" id="calendar-demo-mark" hidden>Demo data</span><span id="calendar-date"></span><b id="calendar-clock"></b></div>
+      </header>
+      <section class="card main-pane" id="main-pane" aria-label="Monthly calendar">
+        <div class="pane-head">
+          <h1 id="month-title" class="display" title="Tap for full screen"></h1>
+          <div class="head-btns">
+            <button id="prev" class="icon-btn" aria-label="Previous month"><i data-icon="chevron-left" data-size="28"></i></button>
+            <button id="go-today" class="pill-btn">Today</button>
+            <button id="next" class="icon-btn" aria-label="Next month"><i data-icon="chevron-right" data-size="28"></i></button>
+            <button id="add-event" class="pill-btn primary" aria-label="Add event"><i data-icon="plus" data-size="26"></i> Add event</button>
+          </div>
+        </div>
+        <div class="dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        <div id="grid" class="grid"></div>
+      </section>
+    </main>
+  </div>
+  <div id="scrim" class="scrim" hidden></div>
+
+  <!-- Day pop-up -->
+  <div id="day-pop" class="card day-pop" hidden role="dialog" aria-label="Day">
+    <div class="pane-head">
+      <button id="day-prev" class="icon-btn" aria-label="Previous day"><i data-icon="chevron-left" data-size="32"></i></button>
+      <h2 id="day-title" class="day-title"></h2>
+      <button id="day-next" class="icon-btn" aria-label="Next day"><i data-icon="chevron-right" data-size="32"></i></button>
+      <button id="day-add" class="icon-btn" aria-label="Add event"><i data-icon="plus" data-size="30"></i></button>
+      <button id="day-close" class="icon-btn" aria-label="Close"><i data-icon="x" data-size="30"></i></button>
+    </div>
+    <div id="allday" class="allday"></div>
+    <div id="hours-scroll" class="hours-scroll"><div id="hours" class="hours"></div></div>
+  </div>
+
+  <!-- Home dock pop-over (Home Assistant later) -->
+  <div id="home" class="card home-pop" hidden role="dialog">
+    <div class="panel-head">
+      <h2 id="home-title"></h2>
+      <button id="home-close" class="icon-btn" aria-label="Close"><i data-icon="x" data-size="30"></i></button>
+    </div>
+    <div class="home-body" id="home-body"></div>
+  </div>
+
+  <!-- To-do / Reminders -->
+  <aside id="panel" class="panel" aria-hidden="true">
+    <div class="panel-head">
+      <h2 id="panel-title"></h2>
+      <button id="panel-close" class="icon-btn" aria-label="Close"><i data-icon="x" data-size="30"></i></button>
+    </div>
+    <ul id="panel-list" class="panel-list"></ul>
+  </aside>
+
+  <!-- Event form -->
+  <div id="ev-modal" class="modal" hidden>
+    <form class="card ev-form" id="ev-form" autocomplete="off">
+      <div class="panel-head">
+        <h2 id="ev-heading">New event</h2>
+        <button type="button" id="ev-cancel" class="icon-btn" aria-label="Cancel"><i data-icon="x" data-size="30"></i></button>
+      </div>
+      <label class="field"><span>Title</span><input id="ev-title" required maxlength="80" placeholder="e.g. Vet for Millie"></label>
+      <div class="row">
+        <label class="field"><span>Day</span><input type="date" id="ev-date" required></label>
+        <label class="toggle"><input type="checkbox" id="ev-allday"> All day</label>
+      </div>
+      <div class="row" id="ev-times">
+        <label class="field"><span>Start</span><input type="time" id="ev-start" step="900" value="09:00"></label>
+        <label class="field"><span>End</span><input type="time" id="ev-end" step="900" value="10:00"></label>
+      </div>
+      <div class="field"><span>Who</span><div id="ev-who" class="choice"></div></div>
+      <div class="field"><span>Type</span><div id="ev-cat" class="choice"></div></div>
+      <label class="toggle"><input type="checkbox" id="ev-private"> Private (only on the Baby tab)</label>
+      <div class="form-foot">
+        <button type="button" id="ev-delete" class="pill-btn danger"><i data-icon="trash-2" data-size="22"></i> Delete</button>
+        <span class="grow"></span>
+        <button type="submit" class="pill-btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Ask Claude -->
+  <div id="claude" class="modal" hidden>
+    <div class="card claude-card">
+      <button class="mic-ring idle" id="mic-ring" aria-label="Microphone"><i data-icon="mic" data-size="56"></i></button>
+      <div id="claude-status" class="claude-status">Tap the mic and ask</div>
+      <p class="muted claude-note">Voice and answers arrive in a later build. This is the placeholder.</p>
+      <button class="pill-btn" id="claude-close">Close</button>
+    </div>
+  </div>
+
+  <!-- Ambient / idle -->
+  <div id="ambient" class="ambient" hidden>
+    <div id="amb-block" class="amb-block">
+      <div class="amb-row">
+        <div>
+          <div id="amb-clock" class="amb-clock"></div>
+          <div id="amb-date" class="amb-date"></div>
+        </div>
+        <div id="amb-weather" class="amb-weather"></div>
+      </div>
+      <div class="amb-next">
+        <div class="label-head">Next</div>
+        <ul id="amb-events"></ul>
+      </div>
+      <div id="amb-extras" class="amb-extras"></div>
+    </div>
+  </div>
+
+  <div id="blackout" class="blackout" hidden></div>
+  <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="pill-btn">Undo</button></div>
+
+  <script src="icons.js"></script>
+  <script src="store.js"></script>
+  <script src="liquid.js?v=household1"></script>
+  <script src="server-monitor.js"></script>
+  <script src="household-weather.js?v=1"></script>
+  <script src="modular.js?v=household1"></script>
+  <script src="app.js?v=household1"></script>
+  <script src="premium-ambient.js?v=1"></script>
+<script src="touch-links.js?v=1"></script>
+
+
+<script src="meteor-sky.js?v=2"></script><script src="profile-landing.js?v=household1"></script><script src="touch-tools.js?v=1"></script></body>
+</html>
+
+
+

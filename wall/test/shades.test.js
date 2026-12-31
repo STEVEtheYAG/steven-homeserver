@@ -1,0 +1,9 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), S = require('../public/shades'), { badOp } = require('../server/rules');
+test('anything unreadable gets the usual shades, and one bad card leaves the others alone', () => { for (const v of [null, 7, '', 'x', 'nz', '<b>', 'n__', 'constructor']) assert.equal(S.text(S.parse(v)), S.STD, String(v)); assert.equal(S.text(S.parse('nh,cz,bo')), 'nh,ca,tq,bo,os'); });
+test('every card takes every shade, and the server takes it', () => { for (const id of 'nctbo') for (const s of Object.keys(S.NAMES)) { const v = S.set('', id, s); assert.equal(S.parse(v)[id], s); assert.equal(badOp(['m/shade', { o: 0, v: { v } }]), null); } assert.equal(S.set('', 'n', 'zz'), S.STD); assert.equal(S.set('', 'q', 'l'), S.STD); });
+test('the phone fills in what is missing', () => { assert.deepEqual(S.phone(), S.PHONE); assert.equal(S.phone({ ev: 'h', rt: 'nope', x: 'l' }).ev, 'h'); assert.equal(S.phone({ rt: 'nope' }).rt, 'a'); assert.ok(!('x' in S.phone({ x: 'l' }))); });
+// Contrast of ordinary writing on the paper, and of the title on its strip
+test('each shade has all three colours, light and dark, and they read easily', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../public/shades.css'), 'utf8'), lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, con = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  for (const k of Object.keys(S.NAMES)) { const m = [...css.matchAll(new RegExp(`\\.sh-${k}\\{--cp:(#\\w{6});--cs:(#\\w{6});--ct:(#\\w{6})\\}`, 'g'))]; assert.equal(m.length, 2, k); m.forEach(([, p, s, t], i) => { assert.ok(con(p, i ? '#f5f5f7' : '#1f2a2c') >= 7, k); assert.ok(con(s, t) >= 5, `${k} ${con(s, t)}`); }); }
+});

@@ -1,0 +1,10 @@
+[Unit]
+Description=Brightness of the family wall's screen
+[Service]
+Environment=DISPLAY=:0 XAUTHORITY=%h/.Xauthority
+ExecStart=/usr/bin/env python3 %h/family-screen/screen.py
+Restart=always
+RestartSec=15
+Nice=10
+[Install]
+WantedBy=default.target

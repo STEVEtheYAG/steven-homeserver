@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Console">
+<meta name="theme-color" content="#C8D0DA">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-180.png">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="console">
+  <section class="screen" aria-label="Server status">
+    <div class="row"><span>steven@homeserver</span><span id="up">connecting</span></div>
+    <div>
+      <h1 id="selName">Console</h1>
+      <div class="cmd"><b>$</b> open <span id="selAddr"></span><i class="cursor"></i></div>
+      <div id="selNote">&nbsp;</div>
+    </div>
+    <div>
+      <div id="bars" aria-hidden="true"></div>
+      <div class="row"><span><b id="downLabel">down</b> <span id="down">0.0</span> MB/s</span><span><b>up</b> <span id="upSpeed">0.0</span> MB/s</span></div>
+    </div>
+    <div class="meters" id="meters"></div>
+    <div class="row"><span><b>uptime</b> <span id="uptime">--</span></span><span><span id="containers">--</span> <b>containers</b></span></div>
+  </section>
+  <div class="switch" role="group" aria-label="Which address to use">
+    <button type="button" id="useHome">home: wi-fi</button>
+    <button type="button" id="useAway">away: tailscale</button>
+  </div>
+  <div class="keys main" id="mainKeys"></div>
+  <div class="keys small" id="smallKeys"></div>
+  <div class="actions">
+    <a class="key open" id="open" target="_blank" rel="noopener">Open</a>
+    <button type="button" class="key" id="restart">Restart</button>
+  </div>
+  <!-- Claude button: change the href below to change what it opens -->
+  <a class="key dark" id="claude" href="https://claude.ai/code" target="_blank" rel="noopener">Claude</a>
+</main>
+
+<section id="offline" hidden>
+  <div class="link" aria-hidden="true"><span>Phone</span><i></i><em>No link</em><i></i><span class="far">Server</span></div>
+  <div>
+    <h2>Can’t reach your server</h2>
+    <p>Away from home? Turn on Tailscale. At home? Check your Wi-Fi.</p>
+  </div>
+  <div class="stack">
+    <a class="key dark" href="tailscale://">Open Tailscale</a>
+    <button type="button" class="key" id="retry">Try again</button>
+  </div>
+</section>
+
+<dialog id="pinBox" aria-labelledby="pinTitle">
+  <form id="pinForm" method="dialog">
+    <h2 id="pinTitle">Restart</h2>
+    <p id="pinText"></p>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
+    <p id="pinError" role="alert"></p>
+    <div class="actions">
+      <button type="submit" class="key open">Restart</button>
+      <button type="button" class="key" id="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<script src="/app.js"></script>
+</body>
+</html>

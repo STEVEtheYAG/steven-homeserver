@@ -1,0 +1,5 @@
+[Unit]
+Description=Newest Spotify player for the kitchen screen
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash %h/family-speaker/speaker.sh update

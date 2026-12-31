@@ -1,0 +1,165 @@
+services:
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:latest
+    container_name: homarr
+    environment:
+      - SECRET_ENCRYPTION_KEY=${SECRET_ENCRYPTION_KEY}
+    volumes:
+      - /home/setlr/homarr:/appdata
+    ports:
+      - 7575:7575
+    restart: unless-stopped
+  duplicati:
+    image: lscr.io/linuxserver/duplicati:latest
+    container_name: duplicati
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+      - DUPLICATI__WEBSERVICE_PASSWORD=${DUPLICATI__WEBSERVICE_PASSWORD}
+      - SETTINGS_ENCRYPTION_KEY=${SETTINGS_ENCRYPTION_KEY}
+    volumes:
+      - /home/setlr/duplicati:/config
+      - ./:/source:ro
+      - /home/setlr/backups:/backups
+    ports:
+      - 8200:8200
+    restart: unless-stopped
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    volumes:
+      - /home/setlr/uptime-kuma:/app/data
+    ports:
+      - 3001:3001
+    restart: unless-stopped
+
+  tautulli:
+    image: lscr.io/linuxserver/tautulli:latest
+    container_name: tautulli
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+    volumes:
+      - ./tautulli:/config
+    ports:
+      - 8181:8181
+    restart: unless-stopped
+  plex:
+    image: lscr.io/linuxserver/plex:latest
+    network_mode: host
+    container_name: plex
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+      - VERSION=docker
+      - PLEX_CLAIM=
+    volumes:
+      - "/mnt/plex/ARR Stack/config/plex:/config"
+      - "/mnt/plex/ARR Stack/data/media:/data/media"
+      - "plex_codecs:/config/Library/Application Support/Plex Media Server/Codecs"
+      - "/home/setlr/plex-va-dri:/config/Library/Application Support/Plex Media Server/Cache/va-dri-linux-x86_64"
+    ports:
+      - 32400:32400
+    restart: unless-stopped
+
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    init: true
+    environment:
+      - TZ=Australia/Melbourne
+    volumes:
+      - "/mnt/plex/ARR Stack/config/seerr:/app/config"
+    ports:
+      - 5055:5055
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+    volumes:
+      - "/mnt/plex/ARR Stack/config/sonarr:/config"
+      - "/mnt/plex/ARR Stack/data:/data"
+    ports:
+      - 8989:8989
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+    volumes:
+      - "/mnt/plex/ARR Stack/config/radarr:/config"
+      - "/mnt/plex/ARR Stack/data:/data"
+    ports:
+      - 7878:7878
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+    volumes:
+      - "/mnt/plex/ARR Stack/config/prowlarr:/config"
+    ports:
+      - 9696:9696
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+      - WEBUI_PORT=8080
+    volumes:
+      - "/mnt/plex/ARR Stack/config/qbittorrent:/config"
+      - "/mnt/plex/ARR Stack/data:/data"
+    ports:
+      - 8080:8080
+      - 6881:6881
+      - 6881:6881/udp
+    restart: unless-stopped
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+    volumes:
+      - "/mnt/plex/ARR Stack/config/bazarr:/config"
+      - "/mnt/plex/ARR Stack/data/media:/data/media"
+    ports:
+      - 6767:6767
+    restart: unless-stopped
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      - TZ=Australia/Melbourne
+    ports:
+      - 8191:8191
+    restart: unless-stopped
+
+volumes:
+  plex_codecs:

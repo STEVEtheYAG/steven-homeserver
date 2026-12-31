@@ -1,0 +1,5 @@
+[Timer]
+OnCalendar=Tue 04:20
+Persistent=true
+[Install]
+WantedBy=timers.target

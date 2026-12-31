@@ -1,6 +1,7 @@
 # Secrets and live data never go in this repo
 .env
 .env.*
+*.env
 !.env.example
 *.pem
 *.key

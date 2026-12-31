@@ -1,0 +1,18 @@
+name: home-console
+services:
+  home-console:
+    build: .
+    container_name: home-console
+    # Host networking lets it see every app and the real network card.
+    network_mode: host
+    env_file: .env
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DRIVE:-/mnt/plex}:/drive:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    restart: unless-stopped
+    logging:
+      options: { max-size: "1m", max-file: "2" }

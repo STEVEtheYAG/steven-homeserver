@@ -1,0 +1,9 @@
+services:
+  dashboard:
+    image: nginx:alpine
+    container_name: wall-touchscreen-dashboard
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8099:80"
+    volumes:
+      - ./app:/usr/share/nginx/html:ro

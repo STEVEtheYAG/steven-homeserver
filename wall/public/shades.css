@@ -1,0 +1,30 @@
+/* Each card's own colour (shades.js): --cp the paper, --cs the strip behind the title, --ct writing on the strip. The kitchen and the phone share these.
+   A shade belongs to the card, not its place, so it goes along when a card is moved. */
+.sh-l{--cp:#ece6f6;--cs:#cfc1e8;--ct:#3a2a5e}.sh-a{--cp:#fdeadb;--cs:#f5c9a4;--ct:#5b3210}.sh-q{--cp:#dcf0ee;--cs:#a9d9d5;--ct:#123f3d}.sh-s{--cp:#e9e7e4;--cs:#cdc9c4;--ct:#33302c}
+.sh-t{--cp:#f1e6da;--cs:#dcc6ab;--ct:#4a3418}.sh-o{--cp:#eef0d9;--cs:#d2d8a2;--ct:#3a4012}.sh-h{--cp:#f5e4f0;--cs:#e2b8d6;--ct:#55204a}.sh-c{--cp:#fffdf6;--cs:#ece7d6;--ct:#1f2a2c}
+[data-fin=apple-dark]{& .sh-l{--cp:#2b2538;--cs:#4a3d69;--ct:#dccdff}& .sh-a{--cp:#35271b;--cs:#61422a;--ct:#ffd0a6}& .sh-q{--cp:#17302f;--cs:#23504e;--ct:#a2e8e2}& .sh-s{--cp:#2a2a2c;--cs:#454549;--ct:#dedee3}
+ & .sh-t{--cp:#322a20;--cs:#574733;--ct:#f0d5ae}& .sh-o{--cp:#2b2e1a;--cs:#4d5329;--ct:#dfe6a8}& .sh-h{--cp:#352030;--cs:#603a56;--ct:#ffc4ea}& .sh-c{--cp:#1c1c1e;--cs:#3a3a3d;--ct:#f5f5f7}}
+/* Kitchen. The strips take up exactly the room the old headings did */
+#home{--cr:0px}[data-fin^=apple] #home{--cr:34px}
+#home .pap.sh{background:var(--cp)!important}
+#home .bo.sh{--x-fil:#ffffffa0}[data-fin=apple-dark] #home .bo.sh{--x-fil:#ffffff1c}
+#home .sh.sec>header,#home .sh>.bh,#home .sd.sh>.s-dont header,#home .sd.sh.solo>.s-bills header{background:var(--cs)!important;color:var(--ct)!important;border-radius:var(--cr) var(--cr) 0 0}
+#home .sh.sec>header{border:0!important;height:78px;margin:-16px -24px 6px;padding:16px 14px 0 24px}
+#home .sh>.bh{height:82px;margin:-20px -28px 6px;padding:20px 20px 4px 28px}
+#home .sd.sh>.s-dont header{height:82px;margin:-24px -18px 4px;padding:18px 6px 0}
+#home .sd>.s-bills.sh{background:var(--cp);margin:auto -18px -10px;padding:10px 18px;border-radius:0 0 var(--cr) var(--cr)}
+#home .sd>.s-bills.sh header{background:var(--cs)!important;color:var(--ct)!important}
+#home .sd.solo>.s-bills.sh{margin-top:0}
+[data-fin^=apple] #home .sd.sh>.s-dont header{padding-left:20px}[data-fin^=apple] #home .sd>.s-bills.sh header button:first-child{padding:0 14px!important}
+#home .onn.sh h3{background:var(--cs);color:var(--ct)}
+/* Choosing one, in Edit */
+.edl .edp{background:var(--cs);color:var(--ct);box-shadow:inset 0 0 0 3px #fffdf6}
+.edh{position:absolute;z-index:12;width:560px;padding:20px 24px 22px;border-radius:22px;background:#1f2a2c;color:#fff;box-shadow:0 18px 44px #0008}
+.edh h4{font-size:30px;font-weight:800;margin-bottom:14px}.edh div{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.edh button{font-size:22px;font-weight:600;text-align:center}.edh u{display:grid;place-items:center;height:92px;border-radius:14px;margin-bottom:6px;font-size:42px;text-decoration:none;color:var(--ct);background:linear-gradient(var(--cs) 38%,var(--cp) 38%)}
+.edh [aria-pressed=true] u{box-shadow:0 0 0 4px #1f2a2c,0 0 0 9px #fff}.edh .i{stroke-width:3.5}
+/* Phone */
+.card.sh{background:var(--cp);overflow:hidden}.card.sh>header{background:var(--cs);color:var(--ct);margin:-14px -16px 4px;padding:9px 16px}
+.ar .ap u{width:32px;height:32px;border-radius:9px;background:linear-gradient(var(--cs) 45%,var(--cp) 45%);box-shadow:0 0 0 2px #1f2a2c30}
+.ah2{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 14px;border-radius:14px;background:var(--pp);box-shadow:0 3px 8px #0002}.ah2 button{text-align:center;font-size:14px}
+.ah2 u{display:grid;place-items:center;height:48px;border-radius:10px;margin-bottom:4px;text-decoration:none;color:var(--ct);background:linear-gradient(var(--cs) 40%,var(--cp) 40%);box-shadow:0 0 0 1px #1f2a2c26}.ah2 [aria-pressed=true] u{box-shadow:0 0 0 2px var(--pp),0 0 0 5px var(--ink)}

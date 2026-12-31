@@ -1,0 +1,18 @@
+services:
+  chaptarr:
+    image: chaptarr/chaptarr:latest
+    container_name: chaptarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Australia/Melbourne
+      - UMASK=002
+    volumes:
+      - /home/setlr/chaptarr/config:/config
+      - /mnt/plex/audiobooks:/audiobooks
+      - /mnt/plex/ebooks:/ebooks
+      - "/mnt/plex/ARR Stack/data/torrents/audiobooks:/data/torrents/audiobooks"
+      - "/mnt/plex/ARR Stack/data/torrents/ebooks:/data/torrents/ebooks"
+    ports:
+      - 8789:8789
+    restart: unless-stopped

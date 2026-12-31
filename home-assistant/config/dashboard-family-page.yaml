@@ -1,0 +1,9 @@
+# The family wall's phone page inside Home Assistant (home wifi only).
+title: Family
+views:
+  - title: Family
+    path: family
+    type: panel
+    cards:
+      - type: iframe
+        url: http://192.168.0.215:8090/phone

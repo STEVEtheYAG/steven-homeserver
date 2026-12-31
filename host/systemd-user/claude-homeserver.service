@@ -1,0 +1,24 @@
+[Unit]
+Description=Claude Remote Control (homeserver)
+# Give up after 5 starts in 10 minutes
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=/home/setlr/claude-server
+Environment=PATH=/home/setlr/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Remote Control exits after a long internet outage; wait here for the network
+# so an outage does not use up the start limit.
+ExecStartPre=/bin/sh -c 'until curl -s -o /dev/null -m 10 https://api.anthropic.com; do sleep 30; done'
+TimeoutStartSec=infinity
+ExecStart=/home/setlr/.local/bin/claude remote-control --name homeserver --spawn same-dir --capacity 1 --no-create-session-in-dir --settings /home/setlr/.config/claude-server/settings.json
+Restart=always
+RestartSec=30
+# Keep Claude from crowding out Plex
+MemoryHigh=1200M
+MemoryMax=1500M
+MemorySwapMax=512M
+
+[Install]
+WantedBy=default.target
