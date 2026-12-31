@@ -1,0 +1,14 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), Fingers = require('../public/fingers');
+const rig = () => { let t = 1000; const F = new Fingers(() => t); return { F, wait: ms => t += ms, ev: (id, x = 0, y = 0, first = false, type = 'touch') => ({ pointerId: id, clientX: x, clientY: y, isPrimary: first, pointerType: type }) }; };
+test('a finger that never lifts stops counting, so the wall carries on', () => { const { F, wait, ev } = rig(); F.down(ev(1, 0, 0, true)); assert.ok(F.held); wait(3000); assert.ok(F.held); wait(1500); assert.ok(!F.held); });
+test('what a lost finger was dragging is put down, once', () => { const { F, wait, ev } = rig(), why = []; F.down(ev(1, 0, 0, true)); F.grab(1, 'a', () => {}, w => why.push(w)); F.move(ev(1, 50, 0)); wait(5000); F.sweep(); F.sweep(); F.up(ev(1)); assert.deepEqual(why, ['lost']); assert.ok(!F.holds()); });
+test('a slow drag is not a lost finger', () => { const { F, wait, ev } = rig(); F.down(ev(1, 0, 0, true)); F.grab(1, 'a'); for (let i = 0; i < 10; i++) { wait(3000); F.move(ev(1, i, 0)); } assert.ok(F.holds('a')); });
+test('a stuck finger that keeps twitching goes after a minute', () => { const { F, wait, ev } = rig(); F.down(ev(1, 0, 0, true)); for (let i = 0; i < 25; i++) { wait(3000); F.move(ev(1, i % 2, 0)); } assert.ok(!F.held); });
+test('the only finger clears any leftovers', () => { const { F, ev } = rig(); F.down(ev(1, 0, 0, true)); F.down(ev(2, 9, 9, true)); assert.deepEqual([...F.all.keys()], [2]); });
+test('a second finger can’t take over something already held, and two things can be dragged at once', () => { const { F, ev } = rig(); F.down(ev(1, 0, 0, true)); F.down(ev(2)); assert.ok(F.grab(1, 'a')); assert.ok(!F.grab(2, 'a')); assert.ok(F.grab(2, 'b')); assert.ok(!F.grab(3, 'c')); });
+test('taps beside a stuck finger get a click, ordinary taps are left to the browser', () => {
+  const { F, wait, ev } = rig(), tap = (id, first, dx = 0, ms = 60) => { F.down(ev(id, 100, 100, first)); wait(ms); return F.tapped(F.up(ev(id, 100 + dx, 100))); };
+  assert.ok(!tap(1, true)); F.down(ev(2, 0, 0, true)); assert.ok(tap(3, false)); wait(9000); assert.ok(tap(4, false)); assert.ok(!tap(5, false, 40)); assert.ok(!tap(6, false, 0, 900)); });
+test('a palm beside a drag is not a tap', () => { const { F, wait, ev } = rig(); F.down(ev(1, 0, 0, true)); F.grab(1, 'a', () => {}, () => {}); F.down(ev(2, 500, 500)); F.move(ev(1, 60, 0)); F.up(ev(1, 60, 0)); wait(50); assert.ok(!F.tapped(F.up(ev(2, 500, 500)))); });
+test('a mouse is left alone', () => { const { F, wait, ev } = rig(); F.down(ev(1, 0, 0, true)); F.down(ev(0, 5, 5, true, 'mouse')); wait(50); assert.ok(!F.tapped(F.up(ev(0, 5, 5, true, 'mouse')))); assert.ok(F.held); });
+test('two fingers can’t zoom the kitchen wall', () => assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../public/wall.css'), 'utf8'), /touch-action:(manipulation|auto|pinch-zoom)/));
