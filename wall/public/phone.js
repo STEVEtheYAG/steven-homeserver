@@ -43,10 +43,9 @@ async function send() {
   } catch { sending = false; retry = setTimeout(send, 3000); }
   status(); if (tab === 'plan') draw();
 }
-let HOME = {}, waiting = new Map();
 function hello(d) {
   if (version && version !== d.version && !unsent.size) return location.reload();
-  version = d.version; calTo = d.home?.cal?.to || []; HOME = d.home || {}; R = d.recs; known.clear(); Object.keys(R).forEach(k => known.add(k));
+  version = d.version; calTo = d.home?.cal?.to || []; R = d.recs; known.clear(); Object.keys(R).forEach(k => known.add(k));
   // A change made offline is dropped if the wall has since cleared that item away
   for (const [k, u] of unsent) if (u.had && !known.has(k)) unsent.delete(k); else put(k, u.rec);
   keep(); live = loaded = true; nudge(); status(); draw(); fromAlert(); send();
@@ -55,7 +54,7 @@ function connect() {
   es?.close(); beat = Date.now(); es = new EventSource('/api/live');
   es.addEventListener('hello', e => { beat = Date.now(); hello(JSON.parse(e.data)); });
   es.addEventListener('changes', e => { beat = Date.now(); for (const [k, r] of JSON.parse(e.data).ops) { r ? known.add(k) : known.delete(k); if (!unsent.has(k)) put(k, r); } draw(); });
-  es.addEventListener('home', e => { beat = Date.now(); HOME = JSON.parse(e.data); for (const [id, w] of waiting) if (HOME.e?.[id]?.s !== w.s) { clearTimeout(w.t); waiting.delete(id); } if (tab === 'today') draw(); });
+  es.addEventListener('home', e => { beat = Date.now(); });
   es.addEventListener('beat', () => beat = Date.now());
   es.onerror = () => { live = false; status(); if (es.readyState === 2) signedOut().then(o => o ? location.reload() : setTimeout(connect, 3000)); };
 }
@@ -127,16 +126,6 @@ document.addEventListener('pointermove', e => {
   G.to = document.elementsFromPoint(e.clientX, e.clientY - 20).map(n => n.closest('[data-cd]')).find(Boolean); document.querySelectorAll('.cd.ov').forEach(n => n !== G.to && n.classList.remove('ov')); G.to?.classList.add('ov');
 });
 for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, e => { const G = cdrag; if (!G || e.pointerId !== G.id) return; cdrag = null; if (!G.g) return void setTimeout(draw); G.g.remove(); cjust = true; setTimeout(() => cjust = false, 60); if (ev === 'pointerup' && G.to) cput(G.k, G.to.dataset.cd); else draw(true); });
-
-// ---- On now: aircons, TVs and the vacuum that are running, each with a way to stop it
-const onNow = () => live && HOME.ok ? Object.values(HOME.e || {}).filter(c => { const k = c.id.split('.')[0]; return !['unavailable', 'unknown', 'gone', 'off', 'standby'].includes(c.s) && (k === 'climate' || k === 'media_player' && c.a?.device_class === 'tv' || k === 'vacuum' && c.s === 'cleaning'); }).sort((a, b) => a.id.localeCompare(b.id)) : [];
-const onRow = c => { const a = c.a || {}, k = c.id.split('.')[0], [act, txt] = k === 'vacuum' ? ['dock', 'Send home'] : ['off', 'Turn off'], s = k === 'climate' ? [a.current_temperature != null ? `${a.current_temperature}° now` : '', a.temperature != null ? `set to ${a.temperature}°` : ''].filter(Boolean).join(', ') || 'On' : k === 'vacuum' ? 'Cleaning' : a.media_title || 'On';
-  return `<div class="row onr"><span>${esc(c.n.replace(/ air conditioner$/i, ' aircon'))}<small>${esc(s)}</small></span><button data-dev="${esc(c.id)}" data-do="${act}" ${waiting.has(c.id) ? 'disabled' : ''}>${waiting.has(c.id) ? 'Wait…' : txt}</button></div>`; };
-async function device(id, act) {
-  const no = () => { waiting.delete(id); if (tab === 'today') draw(); toast('It didn’t answer. Try again.'); };
-  clearTimeout(waiting.get(id)?.t); waiting.set(id, { s: HOME.e?.[id]?.s, t: setTimeout(no, 15000) }); draw();
-  try { const r = await fetch('/api/home', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Wall': '1' }, body: JSON.stringify({ id, do: act }), signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; } catch { clearTimeout(waiting.get(id)?.t); if (waiting.has(id)) no(); }
-}
 
 // ---- screens
 let tab = 'today', list = mem.get('phone-list', 'shop'), binning = false, F, shown = '';
@@ -465,7 +454,7 @@ function gymType(i) {
 const gtyping = () => { const a = document.activeElement; return a?.matches?.('[data-gkg],[data-gr],[data-gm],#gq'); };
 
 // The cards on Today: their order, and the ones switched off. Kept on this phone only, so everyone can have their own
-const TC = { on: 'On now', ev: 'On today', gym: 'Workout', rt: 'Chores today', din: 'Dinner tonight', lun: 'Lunch today', dont: 'To do', soon: 'Next 7 days' }, IN_HA = window !== window.top;
+const TC = { ev: 'On today', gym: 'Workout', rt: 'Chores today', din: 'Dinner tonight', lun: 'Lunch today', dont: 'To do', soon: 'Next 7 days' }, IN_HA = window !== window.top;
 if (IN_HA) document.body.classList.add('inha');
 let arr = false, adrag = false, alog = [], acol = '', TL = mem.get('phone-cards', null);
 const tlist = () => { const o = Array.isArray(TL?.o) ? TL.o.filter((k, i, l) => TC[k] && l.indexOf(k) === i) : [], all = Object.keys(TC); all.forEach((k, i) => { if (!o.includes(k)) o.splice(all.slice(0, i).reduce((a, p) => Math.max(a, o.indexOf(p) + 1), 0), 0, k); }); return { o, h: Array.isArray(TL?.h) ? TL.h.filter(k => TC[k]) : [], c: Shades.phone(TL?.c) }; };
@@ -493,7 +482,6 @@ const PAGE = {
     const t = today(), d = un(t), chores = cdue(cwork(Chores.mon(t)), t, t), todo = listed('dont').filter(z => !z.v.a[2]);
     const soon = [1, 2, 3, 4, 5, 6, 7].map(n => add(t, n)).map(k => [k, events(k)]).filter(([, l]) => l.length);
     const T = {
-      on: (onNow().length ? card('On now', onNow().map(onRow).join('')) : ''),
       ev: card('On today', events(t).map(eventRow).join(''), 'Nothing on today.'),
       gym: (Workouts.session(Workouts.on(wget, t)) ? card('Workout', `<button class="row" data-tab="gym"><span>${esc(Workouts.of(wget, Workouts.on(wget, t), t).n)}<small>${Workouts.log(wget, t)?.f ? 'Done' : `About ${Workouts.mins(wget, t)} min`}</small></span>${ic('chevron-right')}</button>`) : ''),
       rt: (chores.some(z => !z.done) ? card('Chores today', chores.map(choreRow).join('')) : ''),
@@ -596,7 +584,6 @@ document.addEventListener('click', e => {
   if (d.send) return sendSheet(d.send);
   if (planTap(d) || gymTap(d) || arrTap(d)) return;
   if (d.tab) { if (d.tab === 'add' && F.id) F = blank('ev'); if (d.tab === 'add' && F.d < today()) F.d = today(); go(d.tab); }
-  else if (d.dev) device(d.dev, d.do);
   else if (d.tick) tick(d.tick);
   else if (d.chore) chore(d.chore);
   else if (d.bin) { const r = R[d.bin]; if (r) change([[d.bin, null]], `${r.v.a[0]} removed`); }

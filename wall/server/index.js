@@ -4,7 +4,7 @@ const { Store } = require('./store'), { Weather } = require('./weather'), { badO
 
 const ROOT = path.join(__dirname, '..'), PUBLIC = path.join(ROOT, 'public'), DATA = process.env.DATA_DIR || path.join(ROOT, 'data'), PORT = +(process.env.PORT || 8090);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors http://192.168.0.215:8123 http://homeserver:8123";
+const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors http://localhost:8123 http://192.168.0.215:8123 http://homeserver:8123";
 
 // Every file is read once at start. The version is a fingerprint of them, so open screens know when to refresh.
 const files = new Map(), hash = crypto.createHash('sha256');
