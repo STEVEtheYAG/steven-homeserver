@@ -17,3 +17,4 @@ test('a pinch, or two fingers together, never press anything', () => {
   F.down(ev(3, 0, 0, true)); wait(2000); F.down(ev(4, 90, 0)); F.move(ev(3, 0, 80)); wait(100); assert.ok(!F.tapped(F.up(ev(4, 90, 0)))); });
 test('a finger that paused can be picked up again when it moves, once', () => { const { F, wait, ev } = rig(); F.down(ev(1, 0, 0, true)); wait(5000); F.sweep(); assert.equal(F.back(ev(1, 2, 0)), null); assert.equal(F.back(ev(1, 40, 0)).id, 1); assert.equal(F.back(ev(1, 80, 0)), null); });
 test('some drags may pause for longer', () => { const { F, wait, ev } = rig(); F.down(ev(1, 0, 0, true)); F.grab(1, 'ink', null, null, 20000); wait(15000); assert.ok(F.holds('ink')); wait(6000); assert.ok(!F.holds()); });
+test('a longer pause ends when another finger lands', () => { const { F, wait, ev } = rig(); F.down(ev(1, 0, 0, true)); F.grab(1, 'chore', null, null, 20000); wait(6000); F.down(ev(2, 9, 9)); assert.ok(F.grab(2, 'chore')); });

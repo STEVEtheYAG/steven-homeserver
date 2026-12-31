@@ -17,6 +17,8 @@
       this.sweep(); const old = this.all.get(e.pointerId); if (old) this.drop(old, 'lost');
       // The browser says this is the only finger, so any other is a leftover
       if (e.isPrimary && e.pointerType === 'touch') for (const f of [...this.all.values()]) if (f.touch) this.drop(f, 'lost');
+      // Someone else is touching, so whatever was held without moving doesn't get its longer pause
+      for (const o of [...this.all.values()]) if (o.grab && this.now() - o.busy > QUIET) this.drop(o, 'lost');
       const t = this.now(), f = { id: e.pointerId, touch: e.pointerType === 'touch', first: !!e.isPrimary, alone: !this.all.size, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bx: e.clientX, by: e.clientY, far: 0, from: t, busy: t, target, grab: null, beside: false };
       this.paused.delete(f.id); this.all.forEach(o => { o.alone = false; if (t - o.busy < BUSY) f.beside = o.beside = true; }); this.all.set(f.id, f); return f;
     }
