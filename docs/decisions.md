@@ -41,5 +41,5 @@ Up to 30 December 2026. Newest choices win.
 ## Still open
 
 - Smart Hub layout: by type (recommended) or by room.
-- Installing from GitHub: see `install-from-github.md`.
+- First real wall update from GitHub: see `install-from-github.md`.
 - Move the bill dates and weather location out of the wall's code.
