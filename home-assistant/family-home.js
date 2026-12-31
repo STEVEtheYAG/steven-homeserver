@@ -12,6 +12,8 @@ class FamilyHome extends HTMLElement {
     this.menu = make('button', 'display:none;height:48px;flex:none;border:0;background:#fffdf6;color:#1f2a2c;font:600 17px system-ui;text-align:left;padding:0 16px', { textContent: 'Menu' });
     this.menu.onclick = () => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true }));
     const { protocol, hostname } = location;
+    // Only the kitchen screen opens Home Assistant as localhost. It shows the wall and nothing else, so the side menu goes
+    if (hostname === 'localhost') window.dispatchEvent(new CustomEvent('hass-kiosk-mode', { detail: { enable: true } }));
     const page = protocol === 'http:'
       ? make('iframe', 'flex:1;width:100%;border:0;display:block', { title: 'Family home', allow: 'microphone; fullscreen', src: `http://${hostname}:8090/${Math.min(innerWidth, innerHeight) < 600 ? 'phone' + part() : '?wall'}` })
       : make('p', 'margin:0;padding:24px;font:500 18px/1.4 system-ui;color:#1f2a2c', { textContent: 'The family pages only open on home wifi, at the home address. Your devices still work from the menu.' });
