@@ -17,7 +17,7 @@ test('no name box on the wall takes more than the server keeps', () => {
   const ev = n => ['ev/a', { o: 0, v: { id: 'a', t: 'x'.repeat(n), d: '2027-01-01', s: 9, e: 10, who: 'family', i: 'car' } }]; assert.equal(badOp(ev(80)), null); assert.ok(badOp(ev(81)));
   const l = [...read('wall.js').matchAll(/id="ttl"[^>]*maxlength="(\d+)"/g)].map(m => +m[1]); assert.ok(l.length >= 2); for (const n of l) assert.ok(n <= 80, `${n} letters`);
 });
-test('with four or more events left, the line saying how many more stays on a short card', () => {
-  const css = read('wall.css'), hide = css.lastIndexOf('.nu.less .lr{display:none}'), show = css.lastIndexOf('.nu.less .lr.mtda{display:flex}'); assert.ok(hide > 0 && show > hide);
+test('Next up drops today’s last events one at a time and always says how many', () => {
+  const js = read('wall.js'), css = read('wall.css'), f = js.slice(js.indexOf('function fitUp('), js.indexOf('function paint(')); assert.match(f, /m\.hidden=false;m\.textContent=`\$\{n\} more today`/); assert.ok(!/'less'/.test(f)); assert.ok(!/\.mtda[^{]*\{[^}]*display:none/.test(css));
 });
 test('both pages load steady.js before they use it', () => { for (const [h, j] of [['index.html', 'wall.js'], ['phone.html', 'phone.js']]) { const t = read(h); assert.ok(t.indexOf('steady.js') > 0 && t.indexOf('steady.js') < t.indexOf(`src="${j}"`)); } });

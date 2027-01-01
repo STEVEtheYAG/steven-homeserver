@@ -5,6 +5,8 @@ const fs = require('node:fs'), path = require('node:path');
 const KEEP = ['brightness', 'supported_color_modes', 'unit_of_measurement', 'device_class', 'temperature', 'current_temperature', 'min_temp', 'max_temp', 'target_temp_step', 'media_title', 'media_artist', 'current_position', 'fan_speed', 'hvac_modes', 'fan_modes', 'fan_mode', 'swing_modes', 'swing_mode', 'preset_modes', 'preset_mode'];
 // An aircon's other parts in Home Assistant, by how their names end. Only these switches can be used
 const PARTS = { outside: /^sensor\..*_outdoor_temperature$/, watts: /^sensor\..*_real_time_power$/, kwh: /^sensor\..*_total_energy_consumption$/, light: /^switch\..*_screen_display$/, beep: /^switch\..*_prompt_tone$/ };
+// A vacuum's wearing parts: how much is left of each, in percent
+const WEAR = { filter: /^sensor\..*_filter_lifespan$/, side: /^sensor\..*_side_brush_lifespan$/, main: /^sensor\..*_main_brush_lifespan$/ };
 const SHOW = new Set(['vacuum', 'light', 'switch', 'fan', 'input_boolean', 'cover', 'climate', 'media_player', 'scene', 'script', 'sensor', 'binary_sensor', 'person', 'weather', 'lock']);
 const flick = { on: ['turn_on'], off: ['turn_off'] };
 // kind -> action -> [Home Assistant service, name of the value it takes, lowest, highest], or the list on the device the value must be in. Locks are look only.
@@ -76,14 +78,16 @@ class Home {
     for (const [e, x] of this.device) if (x === d && PARTS[what].test(e)) return e;
     return null;
   }
+  wears(id, re) { const d = this.device.get(id); if (d) for (const [e, x] of this.device) if (x === d && re.test(e)) return e; return null; }
   hub(id) { const k = kind(id); return !this.hide.has(id) && (k === 'vacuum' || k === 'climate' || (k === 'media_player' && this.states.get(id)?.attributes.device_class === 'tv')); }
   on() { return [...new Set([...this.shown(), ...[...this.states.keys()].filter(id => this.hub(id))])]; }
-  shows(id) { return this.on().some(e => e === id || this.battery(e) === id || (kind(e) === 'climate' && this.device.get(e) === this.device.get(id) && Object.keys(PARTS).some(p => this.part(e, p) === id))); }
+  shows(id) { return this.on().some(e => e === id || this.battery(e) === id || (kind(e) === 'vacuum' && Object.values(WEAR).some(re => this.wears(e, re) === id)) || (kind(e) === 'climate' && this.device.get(e) === this.device.get(id) && Object.keys(PARTS).some(p => this.part(e, p) === id))); }
   tell() { clearTimeout(this.tellT); this.tellT = setTimeout(() => this.changed(), 150); }
   card(id) {
     const s = this.states.get(id); if (!s) return { id, s: 'gone' };
     const a = {}; for (const k of KEEP) if (s.attributes[k] != null) a[k] = s.attributes[k];
     const b = kind(id) === 'vacuum' && this.battery(id), v = b ? parseFloat(this.states.get(b)?.state) : NaN; if (Number.isFinite(v)) a.battery = Math.round(v);
+    if (kind(id) === 'vacuum') for (const p in WEAR) { const n = parseFloat(this.states.get(this.wears(id, WEAR[p]))?.state); if (Number.isFinite(n)) a[p] = Math.round(n); }
     if (kind(id) === 'climate') for (const p in PARTS) { const x = this.states.get(this.part(id, p))?.state, n = parseFloat(x); if (x === 'on' || x === 'off') a[p] = x; else if (Number.isFinite(n)) a[p] = p === 'watts' ? Math.round(n) : Math.round(n * 10) / 10; }
     return { id, n: String(s.attributes.friendly_name || id), s: String(s.state), at: Date.parse(s.last_changed) || 0, a };
   }

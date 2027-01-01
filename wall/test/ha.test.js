@@ -32,3 +32,7 @@ test('aircon settings must be ones the aircon has, and only its own light and be
   for (const [w, v] of [['mode', 'heat'], ['mode', 5], ['mode'], ['fan', 'turbo'], ['light', 'x'], ['light'], ['beep', 'on'], ['watts', 'on'], ['outside', 'on']]) await assert.rejects(h.act('climate.a', w, v));
   assert.equal(h.sent.length, 5);
 });
+test('the vacuum says how much is left of its parts, and a change in one reaches the screens', () => {
+  const h = make(['vacuum.v']); h.ok = true; h.states = new Map([st('vacuum.v', 'docked', {}), st('sensor.v_filter_lifespan', '0'), st('sensor.v_side_brush_lifespan', '4.4'), st('sensor.v_main_brush_lifespan', 'unavailable')]); h.device = new Map(['vacuum.v', 'sensor.v_filter_lifespan', 'sensor.v_side_brush_lifespan', 'sensor.v_main_brush_lifespan'].map(e => [e, 'd']));
+  assert.deepEqual(h.card('vacuum.v').a, { filter: 0, side: 4 }); assert.ok(h.shows('sensor.v_filter_lifespan'));
+});

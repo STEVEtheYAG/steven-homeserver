@@ -1,7 +1,7 @@
 // The phone's view of the wall: add things, tick things, and see what's on. Same records as the wall, kept in step live.
 (() => { 'use strict';
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`), ic = n => `<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`;
-const WHO = { steven: ['Steven', '#a9cdf5', '#0d2443'], tamara: ['Tamara', '#ffb59b', '#46130a'], ivy: ['Ivy', '#c5e08c', '#1f3005'], family: ['Family', '#ffd84a', '#2a1c00'] };
+const WHO = { steven: ['Steven', '#c4d8ea', '#1f3d5a'], tamara: ['Tamara', '#f0c6bd', '#5a2820'], ivy: ['Ivy', '#c6ddc8', '#1f4430'], family: ['Family', '#f4e2ae', '#4a3a10'] };
 // Steven and Tamara share one calendar. Chores and to-dos stay separate
 const duo = w => w === 'tamara' ? 'steven' : w, EVW = { steven: 'Steven & Tamara', ivy: 'Ivy', family: 'Family' };
 const tint = w => `--c:${(WHO[w] || WHO.family)[1]};--t:${(WHO[w] || WHO.family)[2]}`;
@@ -44,6 +44,7 @@ async function send() {
   status(); if (tab === 'plan') draw();
 }
 function hello(d) {
+  if (d.home) houseNews(d.home);
   if (version && version !== d.version && !unsent.size) return location.reload();
   version = d.version; calTo = d.home?.cal?.to || []; R = d.recs; known.clear(); Object.keys(R).forEach(k => known.add(k));
   // A change made offline is dropped if the wall has since cleared that item away
@@ -54,7 +55,7 @@ function connect() {
   es?.close(); beat = Date.now(); es = new EventSource('/api/live');
   es.addEventListener('hello', e => { beat = Date.now(); hello(JSON.parse(e.data)); });
   es.addEventListener('changes', e => { beat = Date.now(); for (const [k, r] of JSON.parse(e.data).ops) { r ? known.add(k) : known.delete(k); if (!unsent.has(k)) put(k, r); } draw(); });
-  es.addEventListener('home', e => { beat = Date.now(); });
+  es.addEventListener('home', e => { beat = Date.now(); houseNews(JSON.parse(e.data)); });
   es.addEventListener('beat', () => beat = Date.now());
   es.onerror = () => { live = false; status(); if (es.readyState === 2) signedOut().then(o => o ? location.reload() : setTimeout(connect, 3000)); };
 }
@@ -103,7 +104,7 @@ function weekBoard() {
   const w = cwk(), t = today(), l = csrc(), sel = l.find(z => z.k === csel), loose = l.filter(z => !z.day && !z.done);
   const chip = z => z.done ? `<div class="cc ok"><span>${esc(z.q.n)}</span>${ic('check')}</div>` : `<div class="cc ${csel === z.k ? 'on' : ''}" data-cc="${esc(z.k)}">${cwho === z.k ? `<span>${esc(z.q.n)}</span>${cpick()}` : `<button data-csel="${esc(z.k)}" aria-pressed="${csel === z.k}">${esc(z.q.n)}</button>${cbadge(z.k, z.q.who)}`}</div>`;
   const tray = f => { const m = loose.filter(z => z.q.f === f); return m.length ? `<h2>${f === 'w' ? 'Weekly' : 'Due this fortnight'}</h2><div class="ct2">${m.map(chip).join('')}</div>` : ''; };
-  return `<p class="say">${sel ? `Now tap a day for ${esc(sel.q.n)}.` : loose.length ? 'Drag a chore onto a day, or tap it and then the day.' : 'Every chore has a day.'}</p><div class="cwk">${WD.map(i => { const d = add(w, i), old = d < t; return `<div class="cd ${old ? 'old' : ''} ${d === t ? 't' : ''}" ${old ? '' : `data-cd="${d}"`}><h3>${day(d, { weekday: 'short' })} <span>${un(d).getDate()}</span></h3>${l.filter(z => z.day === d).map(chip).join('')}${sel && !old ? `<button class="cx" data-cto="${d}" aria-label="Put it on ${day(d, { weekday: 'long' })}"></button>` : ''}</div>`; }).join('')}<div class="cd bk" data-cd="">${sel?.day ? '<button class="cx" data-cto="">No day</button>' : '<em>No day</em>'}</div></div>${tray('w')}${tray('2')}${loose.some(z => Chores.again(z.x, w, t)) ? '<button class="alt" data-csame>Same as last week</button>' : ''}`;
+  return `<p class="say">${sel ? `Now tap a day for ${esc(sel.q.n)}.` : loose.length ? 'Drag a chore onto a day, or tap it and then the day.' : 'Every chore has a day.'}</p><div class="cwk">${WD.map(i => { const d = add(w, i), old = d < t; return `<div class="cd ${old ? 'old' : ''} ${d === t ? 't' : ''}" ${old ? '' : `data-cd="${d}"`}><h3>${day(d, { weekday: 'short' })} <span>${un(d).getDate()}</span></h3>${l.filter(z => z.day === d).map(chip).join('')}${sel && !old ? `<button class="cx" data-cto="${d}" aria-label="Put it on ${day(d, { weekday: 'long' })}"></button>` : ''}</div>`; }).join('')}<div class="cd bk" data-cd="">${sel?.day ? '<button class="cx" data-cto="">No day</button>' : '<em>No day</em>'}</div></div>${tray('w')}${tray('2')}`;
 }
 const cweekPage = () => { const w = Chores.mon(today()), now = cweek === w; return `<div class="tp"><button data-cback aria-label="Back">${ic('chevron-left')}</button><span></span></div><h1>${now ? 'This' : 'Next'} week’s chores</h1><div class="g two"><button class="p ${now ? 'on' : ''}" data-cwk="${w}" aria-pressed="${now}">This week</button><button class="p ${now ? '' : 'on'}" data-cwk="${add(w, 7)}" aria-pressed="${!now}">Next week</button></div>${weekBoard()}<button class="go" data-cback>Done</button>`; };
 function choreTap(d) {
@@ -112,7 +113,6 @@ function choreTap(d) {
   else if (d.cset) { const k = cwho, r = structuredClone(R[k]); cwho = ''; if (r) { r.v.who = d.cset; commit([[k, r]]); } else if (planning()) { const x = D.plus.find(x => 'rt/' + x.id === k); if (x) x.who = d.cset; hold(); } draw(true); }
   else if (d.csel) { csel = csel === d.csel ? '' : d.csel; draw(true); }
   else if ('cto' in d) { if (csel) cput(csel, d.cto); }
-  else if ('csame' in d) { const w = cwk(), z = csrc().filter(z => !z.day && !z.done).map(z => [z.k.slice(3), Chores.again(z.x, w, today())]).filter(([, a]) => a); if (planning()) { for (const [id, a] of z) D.days[id] = a; hold(); draw(true); } else change(z.map(([id, a]) => cset(id, Chores.place(R['cp/' + id]?.v, w, a))), `${z.length} chore${z.length === 1 ? '' : 's'} put on the same day as last time`); }
   else if ('cday' in d) { cday = d.cday === today() ? '' : d.cday; draw(true); }
   else if ('cmall' in d) { cmall = !cmall; draw(true); }
   else if ('cweek' in d) { cweek = Plan.week(today()); csel = ''; $('toast').hidden = true; draw(true); scrollTo(0, 0); }
@@ -441,7 +441,8 @@ function gymCheck(t) {
     + (news.length ? card(`New ${next.toLowerCase()}`, `<p class="none">${esc(news.slice(0, 8).join(', '))}</p>`) : '') + '<button class="go" data-gok>Looks good</button>';
 }
 // The page is on plain http at home, where Safari only allows the older way to copy
-function gcopy() { const a = document.createElement('textarea'); a.value = Workouts.words(wget, gday); a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(a); a.select(); a.setSelectionRange(0, a.value.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } a.remove(); toast(ok ? 'Copied. Paste it into Notes' : 'Couldn’t copy on this phone'); }
+const shopWords = () => listed('shop').filter(z => !z.v.a[2]).map(z => z.v.a[0]).join('\n');
+function gcopy(words = Workouts.words(wget, gday)) { const a = document.createElement('textarea'); a.value = words; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(a); a.select(); a.setSelectionRange(0, a.value.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } a.remove(); toast(ok ? 'Copied. Paste it into Notes' : 'Couldn’t copy on this phone'); }
 function gymTap(d) {
   const top = () => { draw(true); scrollTo(0, 0); }, n = gmove;
   if (d.gwho || 'gpeople' in d) $('toast').hidden = true;
@@ -489,7 +490,7 @@ function gymType(i) {
 const gtyping = () => { const a = document.activeElement; return a?.matches?.('[data-gkg],[data-gr],[data-gm],#gq'); };
 
 // The cards on Today: their order, and the ones switched off. Kept on this phone only, so everyone can have their own
-const TC = { ev: 'On today', gym: 'Workout', tmr: 'Tomorrow', rt: 'Chores today', din: 'Dinner tonight', lun: 'Lunch today', dont: 'To do', soon: 'Next 7 days' }, IN_HA = window !== window.top;
+const TC = { ev: 'On today', gym: 'Workout', tmr: 'Tomorrow', rt: 'Chores today', din: 'Dinner tonight', house: 'House', lun: 'Lunch today', dont: 'To do', soon: 'Next 7 days' }, IN_HA = window !== window.top;
 if (IN_HA) document.body.classList.add('inha');
 let arr = false, adrag = false, alog = [], acol = '', TL = mem.get('phone-cards', null);
 const tlist = () => { const o = Array.isArray(TL?.o) ? TL.o.filter((k, i, l) => TC[k] && l.indexOf(k) === i) : [], all = Object.keys(TC); all.forEach((k, i) => { if (!o.includes(k)) o.splice(all.slice(0, i).reduce((a, p) => Math.max(a, o.indexOf(p) + 1), 0), 0, k); }); return { o, h: Array.isArray(TL?.h) ? TL.h.filter(k => TC[k]) : [], c: Shades.phone(TL?.c) }; };
@@ -513,6 +514,31 @@ document.addEventListener('pointerdown', e => {
 // Steven's and Tamara's workouts tomorrow, with any change, and tomorrow's chores
 const pair = k => ['steven', 'tamara'].map(w => { const m = Workouts.mine(wall1, wall2, w), n = i => Workouts.of(m.get, i, k).n, o = Workouts.wasOn(m.get, k); return { w, n: m.blank(k) ? '' : n(Workouts.on(m.get, k)), was: o && n(o) }; });
 const tomorrow = k => card('Tomorrow', pair(k).filter(x => x.n).map(x => `<div class="row ${x.was ? 'nw' : ''}">${badge(x.w)}<span>${esc(x.n)}${x.was ? `<small>Changed, was ${esc(x.was)}</small>` : ''}</span></div>`).join('') + cwork(Chores.mon(k)).filter(z => z.day === k && !z.done).map(z => `<div class="row">${z.q.who === 'family' ? '<b class="w any">Any</b>' : badge(z.q.who)}<span>${esc(z.q.n)}</span></div>`).join(''), 'Nothing planned.');
+// ---- the house: aircons, TVs and the vacuum, with the same buttons and the same patience as the wall (steady.js)
+let HA = { ok: false, e: {} }; const hwait = new Map(), hdom = id => id.split('.')[0], hgone = c => ['unavailable', 'unknown', 'gone'].includes(c.s);
+const hsig = c => JSON.stringify(c && { ...c, a: { ...c.a, watts: 0, kwh: 0, outside: 0, current_temperature: 0 } });
+function houseNews(d) {
+  for (const [id, w] of hwait) if (d.e[id] && Steady.answered(w.act, w.s, d.e[id].s, hsig(d.e[id]) !== w.was)) { clearTimeout(w.t); hwait.delete(id); }
+  HA = d; if (loaded && tab === 'today' && !arr) draw();
+}
+const hlist = () => Object.values(HA.e || {}).filter(c => ['climate', 'vacuum'].includes(hdom(c.id)) || hdom(c.id) === 'media_player' && c.a?.device_class === 'tv').sort((a, b) => hdom(a.id).localeCompare(hdom(b.id)) || a.n.localeCompare(b.n));
+const hname = c => c.n.replace(/ air conditioner$/i, ' aircon');
+function houseRow(c) {
+  const k = hdom(c.id), a = c.a || {}, s = c.s, w = hwait.get(c.id), on = !['off', 'standby'].includes(s), B = (act, t, v = '', x = '', l = '') => `<button class="hs ${x}" data-hs="${esc(c.id)}|${act}|${v}" ${w ? 'disabled' : ''} ${l ? `aria-label="${l}"` : ''}>${t}</button>`;
+  if (hgone(c)) return `<div class="row hr"><span>${esc(hname(c))}<small>Not answering</small></span></div>`;
+  const MODE = { cool: 'Cooling', heat: 'Heating', dry: 'Drying', fan_only: 'Fan only' }, VAC = { docked: 'On its dock', cleaning: 'Cleaning', paused: 'Paused', returning: 'Heading home', idle: 'Stopped', error: 'Needs a hand' };
+  const say = w ? Steady.DOING[w.act] || 'Changing…' : k === 'climate' ? [on ? MODE[s] || 'Auto' : 'Off', a.current_temperature != null ? `${a.current_temperature}° in the room` : ''].filter(Boolean).join(', ') : k === 'vacuum' ? VAC[s] || cap(s) : on ? a.media_title || 'On' : 'Off';
+  const p = a.target_temp_step || 1, t = a.temperature, set = d => Math.min(a.max_temp ?? 30, Math.max(a.min_temp ?? 16, t + d));
+  const btn = k === 'vacuum' ? s === 'cleaning' ? B('dock', 'Send home') : s === 'returning' ? '' : B('start', 'Start') : B(on ? 'off' : 'on', on ? 'Turn off' : 'Turn on', '', on ? 'lit' : '');
+  return `<div class="row hr"><span>${esc(hname(c))}<small>${esc(say)}</small></span>${btn}</div>${k === 'climate' && on && t != null ? `<div class="hst">${B('temp', ic('minus'), set(-p), '', 'Cooler')}<b>${t}°</b>${B('temp', ic('plus'), set(p), '', 'Warmer')}</div>` : ''}`;
+}
+const houseCard = () => !HA.set ? '' : card('House', HA.ok ? hlist().map(houseRow).join('') : '', HA.ok ? 'Nothing to control yet.' : 'Can’t reach Home Assistant right now.');
+async function houseTap(v) {
+  const [id, act, x] = v.split('|'), c = HA.e[id]; if (!c || hwait.has(id)) return;
+  const me = { act, s: c.s, was: hsig(c) }, no = () => { if (hwait.get(id) !== me) return; clearTimeout(me.t); hwait.delete(id); draw(true); toast(`${hname(c)} didn’t respond. Try again`); };
+  me.t = setTimeout(no, Steady.patience(act, hdom(id))); hwait.set(id, me); draw(true);
+  try { const r = await fetch('/api/home', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Wall': '1' }, body: JSON.stringify({ id, do: act, ...(x === '' ? {} : { v: +x }) }), signal: AbortSignal.timeout(35000) }); if (!r.ok) throw 0; } catch { no(); }
+}
 const PAGE = {
   plan: planPage, gym: gymPage,
   today() {
@@ -525,6 +551,7 @@ const PAGE = {
       tmr: tomorrow(add(t, 1)),
       rt: (chores.some(z => !HO.was(z.k, z.done)) ? card('Chores today', chores.map(choreRow).join('')) : ''),
       din: card('Dinner tonight', items('wk').filter(z => z.v.k === t).map(meal).join(''), 'No ideas yet.'),
+      house: houseCard(),
       lun: (R['lu/' + t] ? card('Lunch today', `<p class="none">${esc(R['lu/' + t].v.t)}</p>`) : ''),
       dont: (todo.length ? card('To do', todo.map(z => check(z, '', z.v.a[1])).join('')) : ''),
       soon: card('Next 7 days', soon.map(([k, l]) => `<p class="day">${day(k)}</p>${l.map(eventRow).join('')}`).join(''), 'Nothing coming up.'),
@@ -552,7 +579,7 @@ const PAGE = {
     if (list === 'rt') return cweek ? cweekPage() : tabs + choresPage();
     if (list === 'shop' && pics) { const n = listed('shop').filter(z => !z.v.a[2]).length; return `<div class="tp"><button data-pics="0" aria-label="Back">${ic('chevron-left')}</button><span></span></div><h1>What do we need?</h1>${aisles(t => !!onList(t), 'data-buy')}<button class="gbar" data-pics="0"><span>${n} on the list</span><span>See list</span></button>`; }
     return `${tabs}
-      <div class="quick"><input id="q" type="text" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Add to ${LISTS[list][0]}" placeholder="${LISTS[list][1]}"><button class="go" data-quick aria-label="Add">${ic('plus')}</button></div>${list === 'shop' ? `<button class="alt gb" data-pics="1">${['Bananas', 'Milk', 'Bread'].map(t => Groceries.of(t)).join('')}Tap pictures to add</button>` : ''}${list === 'shop' && listed('shop').some(z => !z.v.a[2]) ? sendBtn('shop') : ''}`
+      <div class="quick"><input id="q" type="text" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Add to ${LISTS[list][0]}" placeholder="${LISTS[list][1]}"><button class="go" data-quick aria-label="Add">${ic('plus')}</button></div>${list === 'shop' ? `<button class="alt gb" data-pics="1">${['Bananas', 'Milk', 'Bread'].map(t => Groceries.of(t)).join('')}Tap pictures to add</button>` : ''}${list === 'shop' && listed('shop').some(z => !z.v.a[2]) ? `<div class="g two"><button class="alt" data-copyshop>Copy list</button>${sendBtn('shop')}</div>` : ''}`
       + card(LISTS[list][0], (list === 'bills' ? listed(list).sort((a, b) => (Bills.next(a.v.a, today()) || '9').localeCompare(Bills.next(b.v.a, today()) || '9')) : listed(list)).map(z => list === 'bills' ? billRow(z, binning) : check(z, '', list === 'dont' ? z.v.a[1] : '', binning, list === 'shop' ? Groceries.of(z.v.a[0]) : '')).join(''), 'Nothing here.', `<button data-binning>${binning ? 'Finished' : 'Remove some'}</button>`);
   }
 };
@@ -621,6 +648,8 @@ function go(k) { pics = arr = false; cweek = csel = cwho = cday = ''; tab = k; b
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset; if (cjust) { cjust = false; return; } if (!b || !loaded) return; if (HO.twice(d.tick || d.chore)) return;
   if (d.send) return sendSheet(d.send);
+  if ('copyshop' in d) return gcopy(shopWords());
+  if (d.hs) return houseTap(d.hs);
   if (planTap(d) || gymTap(d) || arrTap(d)) return;
   if (d.tab) { if (d.tab === 'add' && F.id) F = blank('ev'); if (d.tab === 'add' && F.d < today()) F.d = today(); go(d.tab); }
   else if (d.tick) tick(d.tick);

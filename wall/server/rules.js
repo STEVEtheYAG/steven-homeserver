@@ -26,7 +26,7 @@ const CHECK = {
   train: v => row(v) && v.a.length === 3 && str(v.a[1]),
   rt: v => only(v, ['id', 'n', 'f', 'd', 's', 'on', 'who']) && str(v.n) && v.n.length > 0 && ['w', '2', 'm'].includes(v.f) && Array.isArray(v.d) && v.d.length <= 4 && v.d.every(flag) && str(v.s ?? '', 200) && str(v.on ?? '', 10) && WHO.has(v.who),
   // The day a chore was last done, and the days it was given (public/chores.js). The key is the chore's id
-  cp: v => only(v, ['l', 'p']) && (v.l === undefined || date(v.l)) && (v.p === undefined || Array.isArray(v.p) && v.p.length <= 3 && v.p.every(date)),
+  cp: v => only(v, ['l', 'p', 'n']) && (v.n === undefined || date(v.n)) && (v.l === undefined || date(v.l)) && (v.p === undefined || Array.isArray(v.p) && v.p.length <= 3 && v.p.every(date)),
   st: v => only(v, ['id', 'w', 'k', 'x', 'y', 'z']) && (v.z === undefined || num(v.z, 0.5, 2.5)) && ['steven', 'tamara', 'ivy', 'locky', 'millie'].includes(v.w) && word(v.k) && num(v.x, 0, 1920) && num(v.y, 0, 1080),
   wk: v => only(v, ['id', 'k', 'w', 't', 'ink', 'on']) && date(v.k) && WHO.has(v.w) && (str(v.t) || ink(v.ink)) && flag(v.on),
   lu: v => only(v, ['t']) && str(v.t) && v.t.length > 0, // lunch, one a day: the key is the date
