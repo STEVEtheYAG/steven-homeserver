@@ -92,3 +92,6 @@ a.alt{color:inherit;text-decoration:none}.alt:disabled{opacity:.45}
 
 /* The last look at the week, and tomorrow's card */
 .lw{display:flex;flex-direction:column;gap:6px}.lw>div{background:var(--pp);border-radius:12px;padding:6px 12px;display:grid;grid-template-columns:42px 1fr;align-items:center;gap:8px;min-height:44px;font-size:15px}.lw b{font-weight:800}.lw p{display:flex;flex-wrap:wrap;gap:5px}.lw u{text-decoration:none;background:var(--c,var(--soft));color:var(--t,var(--ink));border-radius:8px;padding:3px 9px}.lw em{font-style:normal;font-weight:500;color:#5d686a}.p.lk{min-height:64px;align-content:center;font-weight:800}.p.lk small{font-weight:600}.row.nw small{color:#a3291a;font-weight:700}.sh .row.nw small{color:#8f2115}
+
+/* The one button a page is for stays in view, just above the tabs */
+.pin{position:fixed;left:16px;right:16px;bottom:calc(var(--nav) + 10px);z-index:4;width:auto;max-width:528px;margin:auto!important;box-shadow:0 0 0 10px var(--bg),0 6px 18px #0005}body:has(.pin) #toast{bottom:calc(var(--nav) + 84px);z-index:5}
