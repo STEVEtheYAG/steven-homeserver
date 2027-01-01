@@ -13,8 +13,9 @@
     twice(id, now = Date.now()) { const h = this.m.get(id); return !!h && now - h.at < TWICE; }
   }
   const OFF = ['off', 'standby'], GONE = ['unavailable', 'unknown', 'gone'];
+  // Some TVs drop off the network once they're off, so that counts as off too.
   // now and was are a device's state, such as "cool" or "off". changed: anything about it is different
-  const answered = (act, was, now, changed) => !changed ? false : act === 'on' ? ![...OFF, ...GONE].includes(now) : act === 'off' ? OFF.includes(now) : ['start', 'dock', 'pause'].includes(act) ? now !== was : true;
+  const answered = (act, was, now, changed) => !changed ? false : act === 'on' ? ![...OFF, ...GONE].includes(now) : act === 'off' ? [...OFF, ...GONE].includes(now) : ['start', 'dock', 'pause'].includes(act) ? now !== was : true;
   const DOING = { on: 'Turning on…', off: 'Turning off…', start: 'Starting…', pause: 'Pausing…', dock: 'Sending home…' };
   // How long to give it. TVs are slow to wake up
   const patience = (act, kind) => !DOING[act] ? 8000 : kind === 'media_player' ? 20000 : 12000;

@@ -9,7 +9,7 @@ test('ticking a second job keeps the first one still too, and unticking goes bac
   const k = new S.Hold(); k.tap('a', 0, 0); k.tap('a', 1, 700); assert.equal(k.was('a', false, 800), false); k.tap('c', 1, 9000); assert.equal(k.was('c', false, 9100), true); assert.equal(k.m.size, 1);
 });
 test('a device has answered only when it did what was asked', () => {
-  assert.ok(!S.answered('off', 'cool', 'cool', true)); assert.ok(S.answered('off', 'cool', 'off', true)); assert.ok(S.answered('off', 'on', 'standby', true)); assert.ok(!S.answered('on', 'off', 'unavailable', true)); assert.ok(S.answered('on', 'off', 'heat', true));
+  assert.ok(!S.answered('off', 'cool', 'cool', true)); assert.ok(S.answered('off', 'cool', 'off', true)); assert.ok(S.answered('off', 'on', 'standby', true)); assert.ok(S.answered('off', 'on', 'unavailable', true)); assert.ok(!S.answered('on', 'off', 'unavailable', true)); assert.ok(S.answered('on', 'off', 'heat', true));
   assert.ok(!S.answered('start', 'docked', 'docked', true)); assert.ok(S.answered('start', 'docked', 'cleaning', true)); assert.ok(S.answered('temp', 'cool', 'cool', true)); assert.ok(!S.answered('temp', 'cool', 'cool', false));
   assert.ok(S.patience('on', 'media_player') > S.patience('on', 'climate')); assert.equal(S.patience('temp', 'climate'), 8000);
 });
