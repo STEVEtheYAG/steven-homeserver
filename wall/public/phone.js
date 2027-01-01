@@ -49,7 +49,7 @@ function hello(d) {
   version = d.version; calTo = d.home?.cal?.to || []; R = d.recs; known.clear(); Object.keys(R).forEach(k => known.add(k));
   // A change made offline is dropped if the wall has since cleared that item away
   for (const [k, u] of unsent) if (u.had && !known.has(k)) unsent.delete(k); else put(k, u.rec);
-  keep(); live = loaded = true; nudge(); status(); draw(); fromAlert(); send();
+  keep(); live = loaded = true; nudge(); status(); draw(); fromAlert(); toHA('has-devices'); send();
 }
 function connect() {
   es?.close(); beat = Date.now(); es = new EventSource('/api/live');
@@ -492,11 +492,14 @@ const gtyping = () => { const a = document.activeElement; return a?.matches?.('[
 // The cards on Today: their order, and the ones switched off. Kept on this phone only, so everyone can have their own
 const TC = { ev: 'On today', gym: 'Workout', tmr: 'Tomorrow', rt: 'Chores today', din: 'Dinner tonight', house: 'House', lun: 'Lunch today', dont: 'To do', soon: 'Next 7 days' }, IN_HA = window !== window.top;
 if (IN_HA) document.body.classList.add('inha');
+// Home Assistant shows a Menu strip above this page until it hears there's a Devices button here
+const toHA = m => { if (IN_HA) parent.postMessage('family:' + m, '*'); };
 let arr = false, adrag = false, alog = [], acol = '', TL = mem.get('phone-cards', null);
 const tlist = () => { const o = Array.isArray(TL?.o) ? TL.o.filter((k, i, l) => TC[k] && l.indexOf(k) === i) : [], all = Object.keys(TC); all.forEach((k, i) => { if (!o.includes(k)) o.splice(all.slice(0, i).reduce((a, p) => Math.max(a, o.indexOf(p) + 1), 0), 0, k); }); return { o, h: Array.isArray(TL?.h) ? TL.h.filter(k => TC[k]) : [], c: Shades.phone(TL?.c) }; };
 const tset = v => { const was = tlist(); alog.push(was); TL = { c: was.c, ...v }; mem.set('phone-cards', TL); draw(true); };
 const arrange = () => { const { o, h, c } = tlist(); return `<div class="hd ah"><span>Edit Today<small>Drag the dots to move</small></span><button data-arr>${ic('check')}Done</button></div><div class="al">${o.map(k => `<div class="ar ${h.includes(k) ? 'off' : ''}" data-ak="${k}"><em>${ic('grip-vertical')}</em><span>${TC[k]}</span><button class="ap sh-${c[k]}" data-acol="${k}" aria-expanded="${acol === k}" aria-label="Colour of ${TC[k]}"><u></u></button><button data-eye="${k}" aria-pressed="${!h.includes(k)}" aria-label="Show ${TC[k]}">${ic(h.includes(k) ? 'eye-off' : 'eye')}</button></div>${acol === k ? `<div class="ah2">${Object.entries(Shades.NAMES).map(([s, n]) => `<button class="sh-${s}" data-ahue="${s}" aria-pressed="${s === c[k]}"><u>${s === c[k] ? ic('check') : ''}</u>${n}</button>`).join('')}</div>` : ''}`).join('')}</div><div class="g two"><button class="alt" data-aundo ${alog.length ? '' : 'disabled'}>Undo</button><button class="alt" data-astd>Reset</button></div>${IN_HA ? '<a class="alt" href="/?wall&edit">Edit the kitchen screen</a>' : ''}`; };
 function arrTap(d) {
+  if ('devices' in d) { toHA('devices'); return true; }
   if ('arr' in d) { arr = !arr; alog = []; acol = ''; draw(true); scrollTo(0, 0); return true; }
   if (d.acol) { acol = acol === d.acol ? '' : d.acol; draw(true); return true; }
   if (d.ahue) { const v = tlist(); if (v.c[acol] !== d.ahue) tset({ ...v, c: { ...v.c, [acol]: d.ahue } }); return true; }
@@ -556,7 +559,7 @@ const PAGE = {
       dont: (todo.length ? card('To do', todo.map(z => check(z, '', z.v.a[1])).join('')) : ''),
       soon: card('Next 7 days', soon.map(([k, l]) => `<p class="day">${day(k)}</p>${l.map(eventRow).join('')}`).join(''), 'Nothing coming up.'),
     };
-    return `<div class="hd"><b>${d.getDate()}</b><span>${day(t, { weekday: 'long' })}<small>${d.toLocaleDateString('en-AU', { month: 'long' })}</small></span><button data-arr>${ic('pencil')}Edit</button></div>`
+    return `<div class="hd"><b>${d.getDate()}</b><span>${day(t, { weekday: 'long' })}<small>${d.toLocaleDateString('en-AU', { month: 'long' })}</small></span><button data-arr>${ic('pencil')}Edit</button>${IN_HA ? `<button class="dv" data-devices>Devices</button>` : ''}</div>`
       + tlist().o.filter(k => !tlist().h.includes(k)).map(k => T[k].replace('class="card', `class="card sh sh-${tlist().c[k]}`)).join('')
       + '<a class="link" href="/?wall">See the whole wall</a>';
   },

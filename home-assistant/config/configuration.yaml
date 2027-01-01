@@ -24,10 +24,21 @@ lovelace:
 # The family homepage (30 Dec 2026): the family wall as a page of Home Assistant.
 panel_custom:
   - name: family-home
-    sidebar_title: Home
+    sidebar_title: Family
     sidebar_icon: mdi:home-heart
     url_path: family-home
-    module_url: /local/family-home/family-home.js?v=20261230c
+    module_url: /local/family-home/family-home.js?v=20270101a
+  # The same page, opened on one list, so the iPhone widget has a button for each (1 Jan 2027)
+  - name: family-home
+    sidebar_title: Shopping
+    sidebar_icon: mdi:cart
+    url_path: family-shopping
+    module_url: /local/family-home/family-home.js?v=20270101a
+  - name: family-home
+    sidebar_title: Workouts
+    sidebar_icon: mdi:dumbbell
+    url_path: family-workouts
+    module_url: /local/family-home/family-home.js?v=20270101a
 
 automation: !include automations.yaml
 script: !include scripts.yaml
