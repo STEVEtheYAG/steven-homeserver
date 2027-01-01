@@ -28,6 +28,7 @@ const CHECK = {
   // The day a chore was last done, and the days it was given (public/chores.js). The key is the chore's id
   cp: v => only(v, ['l', 'p', 'n']) && (v.n === undefined || date(v.n)) && (v.l === undefined || date(v.l)) && (v.p === undefined || Array.isArray(v.p) && v.p.length <= 3 && v.p.every(date)),
   st: v => only(v, ['id', 'w', 'k', 'x', 'y', 'z']) && (v.z === undefined || num(v.z, 0.5, 2.5)) && ['steven', 'tamara', 'ivy', 'locky', 'millie'].includes(v.w) && word(v.k) && num(v.x, 0, 1920) && num(v.y, 0, 1080),
+  mk: v => only(v, ['id', 'w', 'k']) && ['steven', 'tamara', 'ivy', 'locky'].includes(v.w) && word(v.k) && v.k.startsWith('mk-'), // a sticker someone made (public/maker.js)
   wk: v => only(v, ['id', 'k', 'w', 't', 'ink', 'on']) && date(v.k) && WHO.has(v.w) && (str(v.t) || ink(v.ink)) && flag(v.on),
   lu: v => only(v, ['t']) && str(v.t) && v.t.length > 0, // lunch, one a day: the key is the date
   hc: v => only(v, ['id', 'e']) && str(v.id) && typeof v.e === 'string' && ID.test(v.e),
