@@ -1,5 +1,5 @@
 // The wall's server. Plain Node, no packages.
-const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), zlib = require('node:zlib');
 const { Store } = require('./store'), { Weather } = require('./weather'), { badOp } = require('./rules'), { tally } = require('../public/groceries'), { Login } = require('./login'), { Home } = require('./ha'), { Cams } = require('./cams'), { Power } = require('./power'), { Music } = require('./music'), { Devices } = require('./devices'), { Calendar } = require('./calendar'), { NetTest } = require('./nettest'), { Voice } = require('./voice'), { Phones } = require('./phones');
 
 const ROOT = path.join(__dirname, '..'), PUBLIC = path.join(ROOT, 'public'), DATA = process.env.DATA_DIR || path.join(ROOT, 'data'), PORT = +(process.env.PORT || 8090);
@@ -9,6 +9,8 @@ const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self
 // Every file is read once at start. The version is a fingerprint of them, so open screens know when to refresh.
 const files = new Map(), hash = crypto.createHash('sha256');
 (function walk(d) { for (const f of fs.readdirSync(d).sort()) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else { const b = fs.readFileSync(p); files.set('/' + path.relative(PUBLIC, p).split(path.sep).join('/'), b); hash.update(f).update(b); } } })(PUBLIC);
+// Each file's fingerprint, and a squeezed copy of the ones made of words
+const packed = new Map([...files].map(([f, b]) => [f, { tag: `"${crypto.createHash('sha1').update(b).digest('hex').slice(0, 16)}"`, gz: /\.(js|css|html|svg|webmanifest)$/.test(f) ? zlib.gzipSync(b) : null }]));
 const version = hash.digest('hex').slice(0, 12), build = { version, commit: (process.env.GIT_SHA || '').slice(0, 7), at: process.env.BUILT_AT || '' };
 
 const store = new Store(DATA, path.join(__dirname, 'seed.json'));
@@ -144,8 +146,11 @@ const app = http.createServer(async (req, res) => {
     if (!me && !page && !OPEN.test(p)) return json(res, 401, { error: 'Sign in first' });
     const f = page ? (!me ? '/login.html' : phone ? '/phone.html' : '/index.html') : p, b = files.get(f);
     if (!b) return json(res, 404, { error: 'Not found' });
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': f.startsWith('/fonts/') ? 'public, max-age=604800' : 'no-cache', 'Content-Security-Policy': CSP });
-    res.end(req.method === 'HEAD' ? undefined : b);
+    const z = packed.get(f), head = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': f.startsWith('/fonts/') ? 'public, max-age=604800' : 'no-cache', 'Content-Security-Policy': CSP, ETag: z.tag, Vary: 'Accept-Encoding' };
+    // Nothing is sent again while it hasn't changed, and words travel squeezed
+    if (req.headers['if-none-match'] === z.tag) { res.writeHead(304, head); return res.end(); }
+    const gz = z.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''); res.writeHead(200, gz ? { ...head, 'Content-Encoding': 'gzip' } : head);
+    res.end(req.method === 'HEAD' ? undefined : gz ? z.gz : b);
   } catch (e) { console.error(e); if (!res.headersSent) json(res, 500, { error: 'Couldn’t save. Nothing was lost on the screen.' }); else res.end(); }
 });
 setInterval(() => screens.forEach(s => s.write('event: beat\ndata: 1\n\n')), 15000).unref();

@@ -9,5 +9,7 @@ test('phones get the phone page, screens get the wall, and nobody gets either wi
   const page = async (p, ua, c = cookie) => { const s = await (await fetch(`http://localhost:${port}${p}`, { headers: { 'User-Agent': ua, Cookie: c } })).text(); return /phone\.js/.test(s) ? 'phone' : /wall\.js/.test(s) ? 'wall' : /login\.js/.test(s) ? 'pin' : s; };
   assert.equal(await page('/', iphone), 'phone'); assert.equal(await page('/', ipad), 'wall'); assert.equal(await page('/phone', ipad), 'phone'); assert.equal(await page('/?wall', iphone), 'wall');
   for (const p of ['/', '/phone', '/?wall']) assert.equal(await page(p, iphone, ''), 'pin');
+  // A page already on the phone isn't sent again, and a new one travels squeezed
+  const one = h => fetch(`http://localhost:${port}/phone.js`, { headers: { Cookie: cookie, ...h } }), r1 = await one(), tag = r1.headers.get('etag'); assert.equal(r1.headers.get('content-encoding'), 'gzip'); assert.match(await r1.text(), /The phone's view/); assert.equal((await one({ 'If-None-Match': tag })).status, 304); assert.equal((await one({ 'If-None-Match': tag, Cookie: '' })).status, 401);
   for (const [p, code] of [['/phone-icon.png', 200], ['/phone.webmanifest', 200], ['/phone.js', 401], ['/phone.html', 401]]) assert.equal((await fetch(`http://localhost:${port}${p}`)).status, code, p);
 });

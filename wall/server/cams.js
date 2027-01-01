@@ -39,7 +39,7 @@ class Cams {
     if (m.event === 'auth') return this.signin(m);
     if (m.event === 'ready') return this.signin({ state: 'ok' });
     const c = typeof m.deviceSn === 'string' && this.cams.get(idOf(m.deviceSn)); if (!c) return;
-    if (SEEN.has(m.event)) { c.saw = Date.now(); c.what = m.event === 'doorbellPress' ? 'ring' : /person|stranger/i.test(m.event) ? 'person' : 'move'; this.tell(c); }
+    if (SEEN.has(m.event)) { c.saw = Date.now(); if (m.event === 'doorbellPress') c.rang = c.saw; c.what = m.event === 'doorbellPress' ? 'ring' : /person|stranger/i.test(m.event) ? 'person' : 'move'; this.tell(c); }
     else if (m.event === 'batteryLevel' && Number.isFinite(+m.to)) { c.battery = Math.round(+m.to); this.tell(c); }
     else if (m.event === 'eventImageUpdated' || m.event === 'lastScreenUpdated') { this.kept.delete(c.id); c.pic++; this.tell(c); }
   }
@@ -69,7 +69,7 @@ class Cams {
     this.cams = next; this.found = next.size; this.changed();
   }
   tell() { clearTimeout(this.t); this.t = setTimeout(() => this.changed(), 150); }
-  card({ id, n, wired, battery, saw, what, pic }) { return { id, n, s: 'camera', a: { wired, battery, saw, what, pic } }; }
+  card({ id, n, wired, battery, saw, what, pic, rang }) { return { id, n, s: 'camera', a: { wired, battery, saw, what, pic, ...(rang ? { rang } : {}) } }; }
   view() { return { set: this.set, ok: this.ok, auth: { ...this.auth, why: this.why, found: this.ok ? this.found : null }, all: this.ok ? this.list() : [], e: Object.fromEntries(this.shown().filter(id => id.startsWith('eufy.')).map(id => [id, this.cams.has(id) ? this.card(this.cams.get(id)) : { id, s: this.ok && this.cams.size ? 'gone' : 'unavailable' }])) }; }
   list() { return [...this.cams.values()].map(c => this.card(c)); }
   // eufy emails a code, or shows a picture of letters, the first time. Someone at home types it on the wall.

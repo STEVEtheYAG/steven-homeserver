@@ -1,1 +1,42 @@
-[]
+- id: study_off_at_11pm
+  alias: Study aircon and TV off at 11 pm
+  description: Turns off whatever was left on in the study. Anything turned on again after 11 stays on.
+  mode: single
+  triggers:
+    - trigger: time
+      at: "23:00:00"
+  actions:
+    - if:
+        - condition: template
+          value_template: "{{ states('climate.study_study_air_conditioner') not in ['off', 'unavailable', 'unknown'] }}"
+      then:
+        - action: climate.turn_off
+          target:
+            entity_id: climate.study_study_air_conditioner
+          continue_on_error: true
+    - if:
+        - condition: template
+          value_template: "{{ states('media_player.study_living_room_tv') not in ['off', 'standby', 'unavailable', 'unknown'] }}"
+      then:
+        - action: media_player.turn_off
+          target:
+            entity_id: media_player.study_living_room_tv
+          continue_on_error: true
+
+- id: aircon_off_after_6_hours
+  alias: Aircon off after 6 hours
+  description: One aircon left on for 6 hours in a row is turned off. Changing its mode or temperature doesn't start the count again; turning it off and on does.
+  mode: parallel
+  triggers:
+    - trigger: template
+      id: climate.living_room_air_conditioner
+      value_template: "{{ states('climate.living_room_air_conditioner') not in ['off', 'unavailable', 'unknown'] }}"
+      for: "06:00:00"
+    - trigger: template
+      id: climate.study_study_air_conditioner
+      value_template: "{{ states('climate.study_study_air_conditioner') not in ['off', 'unavailable', 'unknown'] }}"
+      for: "06:00:00"
+  actions:
+    - action: climate.turn_off
+      target:
+        entity_id: "{{ trigger.id }}"

@@ -9,9 +9,9 @@ test('pick one: furthest behind, not the same again, nothing when all done', () 
 // Monday 11 January 2027 and the weeks around it
 const W = '2027-01-11', NEXT = '2027-01-18', T = '2027-01-14', one = (c, x, w = W, t = T) => C.week([{ q: c, x }], w, t)[0];
 test('weeks start on Monday, over the new year too', () => { assert.equal(C.mon('2027-01-17'), W); assert.equal(C.mon(W), W); assert.equal(C.mon('2027-01-03'), '2026-12-28'); });
-test('a weekly chore waits for a day, gets one, slips, and is back in the tray next week', () => {
+test('a weekly chore waits for a day, gets one, slips, and keeps its weekday next week', () => {
   assert.equal(one(q('w', [])).day, ''); const x = C.place(null, W, '2027-01-12'); assert.deepEqual(x, { p: ['2027-01-12'] });
-  assert.ok(one(q('w', []), x).late); assert.ok(!one(q('w', []), x, W, '2027-01-12').late); assert.equal(one(q('w', []), x, NEXT, NEXT).day, '');
+  assert.ok(one(q('w', []), x).late); assert.ok(!one(q('w', []), x, W, '2027-01-12').late); assert.equal(one(q('w', []), x, NEXT, NEXT).day, '2027-01-19');
   assert.equal(C.place(x, W, ''), null); assert.deepEqual(C.place(x, W, T).p, [T]);
 });
 test('done lasts for the week, even when the month changes in it', () => {
@@ -25,7 +25,13 @@ test('fortnightly: skips the week after it’s done, or after a week it’s plan
   assert.ok(!one(f, { l: '2027-01-12' }, NEXT)); assert.ok(!one(f, { p: ['2027-01-16'] }, NEXT)); assert.ok(one(f, { p: ['2027-01-16'] }, NEXT, NEXT)); assert.ok(one(f, { l: '2027-01-08', p: [T] }));
 });
 test('a set day counts until another is picked, and monthly ones are never in the week', () => { const b = q('w', [], 'Sunday'); assert.equal(one(b).day, '2027-01-17'); assert.equal(one(b, { p: [T] }).day, T); assert.equal(one(q('m', [])), undefined); });
-test('same as last week: same weekday, but not one that has gone', () => { const x = { p: ['2027-01-05', '2027-01-08'] }; assert.equal(C.again(x, W, T), '2027-01-15'); assert.equal(C.again({ p: ['2027-01-05'] }, W, T), ''); assert.equal(C.again(undefined, W, T), ''); });
+test('taken off its day stays off for that week only, and a new day brings it back', () => {
+  const x = { p: ['2027-01-05'] }, off = C.place(x, W, ''); assert.equal(one(q('w', []), x).day, '2027-01-12'); assert.equal(one(q('w', []), off).day, ''); assert.equal(one(q('w', []), off, NEXT).day, '2027-01-19');
+  assert.equal(one(q('w', []), C.tick(q('w', []), off, T).x).day, ''); assert.deepEqual(C.place(off, W, T), { p: ['2027-01-05', T] }); assert.equal(badOp(['cp/a', { o: 0, v: off }]), null); assert.ok(badOp(['cp/a', { o: 0, v: { n: 'x' } }]));
+});
+test('a fortnightly chore on its usual day isn’t due again the week after', () => {
+  const f = q('2', []), x = { l: '2026-12-29', p: ['2026-12-29'] }; assert.equal(one(f, x).day, '2027-01-12'); assert.ok(!one(f, x, NEXT)); assert.ok(one(f, { p: ['2026-12-29'], n: W }, NEXT));
+});
 test('what is kept is what the server takes', () => {
   let x = null; for (const w of ['2026-12-28', '2027-01-04', W, NEXT]) x = C.place(x, w, w); assert.equal(x.p.length, 3); assert.equal(badOp(['cp/a', { o: 0, v: { l: T, ...x } }]), null); assert.equal(badOp(['cp/a', null]), null);
   for (const v of [{ l: 'today' }, { p: ['x'] }, { p: [T, T, T, T] }, { p: T }, { z: 1 }]) assert.ok(badOp(['cp/a', { o: 0, v }]), JSON.stringify(v));

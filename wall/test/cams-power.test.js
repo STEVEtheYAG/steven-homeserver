@@ -29,3 +29,8 @@ test('the wall says why eufy refused, without personal details', async () => {
   const c = cam(); c.signin({ state: 'require_captcha', image: PIC('B') }); c.ask = async () => { throw new Error('/passport/login failed (200/26161): slow down'); };
   await assert.rejects(c.code('DPQ8', 'B'.repeat(60))); assert.match(c.view().auth.why, /few hours/); assert.equal(c.view().auth.old, true); c.signin({ state: 'ok' }); assert.equal(c.why, '');
 });
+test('a press of the doorbell is kept when the camera sees movement straight after', async () => {
+  const c = cam(); await c.fill().catch(() => {}); c.ok = true; await c.fill(); const sn = [...c.cams.values()][0].sn, id = [...c.cams.keys()][0];
+  c.hear({ event: 'personDetected', deviceSn: sn }); assert.equal(c.card(c.cams.get(id)).a.rang, undefined);
+  c.hear({ event: 'doorbellPress', deviceSn: sn }); c.hear({ event: 'motion', deviceSn: sn }); const a = c.card(c.cams.get(id)).a; assert.equal(a.what, 'move'); assert.ok(a.rang > 0); clearTimeout(c.t);
+});
