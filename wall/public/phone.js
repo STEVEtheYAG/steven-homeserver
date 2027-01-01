@@ -166,7 +166,8 @@ function skip() { const k = ['din', 'lun', 'shop', 'fun', 'date', 'ex'][D.step -
 function next() {
   if ($('pq')?.value.trim()) return typedIn();
   if (D.step === STEP.date && D.date.t && D.date.i === null) return toast('Tap a day for your date');
-  if (D.step === STEP.rt) return finishPlan(); step(D.step + 1);
+  if (D.step === STEP.rt) { if (D.look) return finishPlan(); D.look = true; delete D.edit; csel = ''; hold(); draw(true); return scrollTo(0, 0); }
+  step(D.step + 1);
 }
 // The usuals are worked out once when they come on screen, so tiles never move under a finger
 let gtab = 'usual', gus = null, pics = false; const GTAB = [['usual', 'Usuals'], ...Groceries.AISLES.map(a => [a.id, a.n])], usuals = () => gus ??= Groceries.usuals(items('sc').map(z => z.v));
@@ -174,10 +175,13 @@ const onList = t => listed('shop').find(z => !z.v.a[2] && Groceries.low(z.v.a[0]
 // Aisles to pick from, then a tile for each thing. on: picked, attr: what a tap does, off: can't be tapped
 const tile = (t, on, attr, off) => `<button class="${on ? 'on' : ''}" ${attr}="${esc(t)}" aria-pressed="${on}" ${off ? 'disabled' : ''}>${Groceries.of(t)}<span>${esc(t)}</span>${on ? `<i>${ic('check')}</i>` : ''}</button>`;
 const aisles = (on, attr, off = () => false) => `<div class="gat">${GTAB.map(([k, n]) => `<button class="ga-${k}" data-gtab="${k}" aria-pressed="${gtab === k}">${esc(n)}</button>`).join('')}</div><div class="gg">${(gtab === 'usual' ? usuals() : Groceries.AISLES.find(a => a.id === gtab).x.map(x => x[0])).map(t => tile(t, on(t), attr, off(t))).join('')}</div>`;
+const exSame = (f, i) => JSON.stringify(D.ex[f][i]) === JSON.stringify(D.was.ex[f][i]);
 function finishPlan() {
   const ops = Plan.finish(R, D, { today: today(), rid, icon: t => /dinner|lunch|brunch|picnic/i.test(t) ? 'utensils' : 'calendar-days' });
-  // Tamara's exercise days decide which workout is on which day
-  if (JSON.stringify(D.ex.t) !== JSON.stringify(D.was.ex.t)) ops.push(...Workouts.allot(wall1, D.w, D.ex.t, today()).map(([k, v]) => [k, v && { o: 0, v }]));
+  // The exercise days decide which workout is on which day. Tamara's set the whole week, Steven's only the days answered, as Steven also picks on the Workouts page
+  for (const [f, w] of [['t', 'tamara'], ['s', 'steven']]) if (JSON.stringify(D.ex[f]) !== JSON.stringify(D.was.ex[f])) { const m = Workouts.mine(wall1, wall2, w); ops.push(...m.ops(Workouts.allot(m.get, D.w, D.ex[f], today()).filter(([k]) => f === 't' || !exSame(f, WD.find(i => k.endsWith(at(i)))))).map(([k, v]) => [k, v && { o: 0, v }])); }
+  // Who said they're happy with this week
+  const ok = ['s', 't'].filter(f => D.ok?.[f]).join(''); if (ok || R['m/happy']?.v.v.startsWith(D.w)) ops.push(['m/happy', ok ? { o: 0, v: { v: `${D.w}:${ok}` } } : null]);
   const n = l => l.filter(Boolean).length, ex = [...D.ex.s, ...D.ex.t].flat().length, c = (x, one) => `${x} ${x === 1 ? one : one === 'lunch' ? 'lunches' : one === 'grocery' ? 'groceries' : one + 's'}`;
   const rt = items('rt').length - D.off.filter(k => R[k]).length + D.plus.length;
   D.sum = [[n(D.din), c(n(D.din), 'dinner'), 'On the Food page'], [n(D.lun), c(n(D.lun), 'lunch'), 'On the Food page'], [D.shop.length, c(D.shop.length, 'grocery'), 'On the shopping list'],
@@ -234,15 +238,22 @@ const Q = {
     return `<h1>When’s your date?</h1>${cols(7, i => [...d.i === i ? [[`${d.t || 'Date'} ${fmt(d.s).replace(':00', '').replace(' ', '\u00a0')}`, GREEN]] : [], ...D.fun[i] ? [[D.fun[i]]] : [], ...onDay(i)])}<p class="say">Tap a day, then what and when.</p>${chips(Plan.uniq([...d.t ? [d.t] : [], ...Plan.picks(R, 'date', 6)], 7), [d.t])}${type('Something else…')}<h2>What time?</h2><div class="g four">${T.map(([h, n]) => `<button class="p ${!o && d.s === h ? 'on' : ''}" data-ptime="${h}" aria-pressed="${!o && d.s === h}">${n}</button>`).join('')}<button class="p ${o ? 'on' : ''}" data-ptime="x" aria-pressed="${o}">Other</button></div>${o ? `<label><small>Starts</small><input type="time" id="ptime" value="${clock(d.s)}" required></label>` : ''}`;
   },
   ex() {
-    return `<h1>Which days will you exercise?</h1><div class="g two">${[['s', 'steven'], ['t', 'tamara']].map(([k, w]) => `<button class="p who ${exw === k ? 'on' : ''}" style="${tint(w)}" data-pex="${k}" aria-pressed="${exw === k}">${WHO[w][0]}</button>`).join('')}</div>${cols(7, i => D.ex[exw][i].map(t => [t, tint(exw === 's' ? 'steven' : 'tamara')]))}<p class="say">Tap a day, then the exercise.${exw === 't' ? ' Gym, Pilates and Walk set up that day’s workout.' : ''}</p>${chips(Plan.uniq([...(D.ex[exw][cur] || []), ...Plan.picks(R, 'ex')], 9), D.ex[exw][cur] || [])}${type('Something else…')}`;
+    return `<h1>Which days will you exercise?</h1><div class="g two">${[['s', 'steven'], ['t', 'tamara']].map(([k, w]) => `<button class="p who ${exw === k ? 'on' : ''}" style="${tint(w)}" data-pex="${k}" aria-pressed="${exw === k}">${WHO[w][0]}</button>`).join('')}</div>${cols(7, i => D.ex[exw][i].map(t => [t, tint(exw === 's' ? 'steven' : 'tamara')]))}<p class="say">Tap a day, then the exercise. Gym, Pilates, Run and Walk set up that day’s workout.</p>${chips(Plan.uniq([...(D.ex[exw][cur] || []), ...Plan.picks(R, 'ex')], 9), D.ex[exw][cur] || [])}${type('Something else…')}`;
   },
   rt() {
+    if (D.look) return lookPage();
     if (!D.edit) return `<h1>Which day for each chore?</h1>${weekBoard()}<button class="alt" data-pedit>Add or remove chores</button>`;
     return `<h1>Any chores to add or remove?</h1><p class="say">Your usual list. Monthly ones have no day.</p>` + ['w', '2', 'm'].map(f => { const l = items('rt').filter(z => z.v.f === f), p = D.plus.map((x, i) => [x, i]).filter(([x]) => x.f === f), n = l.filter(z => !D.off.includes(z.k)).length + p.length, N = Chores.NAMES[f].toLowerCase();
-      return `<section class="cat f${f}"><h2>${Chores.NAMES[f]}<span>${n}</span></h2>${l.map(({ k, v }) => { const o = D.off.includes(k); return `<div class="cr ${o ? 'off' : ''}"><span>${esc(v.n)}${v.on ? `<small>${esc(v.on)}</small>` : ''}</span><button data-poff="${esc(k)}" aria-label="${o ? 'Put back' : 'Remove'} ${esc(v.n)}">${o ? 'Put back' : `<i>${ic('minus')}</i>`}</button></div>`; }).join('')}${p.map(([x, i]) => `<div class="cr"><span>${esc(x.n)}<small>New</small></span><button data-pun="${i}" aria-label="Remove ${esc(x.n)}"><i>${ic('minus')}</i></button></div>`).join('')}${adding === f ? `<div class="cadd">${type(`New ${N} chore…`)}</div>` : `<button class="ad" data-pnew="${f}">${ic('plus')}Add a ${N} chore</button>`}</section>`; }).join('') + '<button class="alt" data-pedit>Back to the days</button>';
+      return `<section class="cat f${f}"><h2>${Chores.NAMES[f]}<span>${n}</span></h2>${l.map(({ k, v }) => { const o = D.off.includes(k); return `<div class="cr ${o ? 'off' : ''}"><span>${esc(v.n)}${v.on ? `<small>${esc(v.on)}</small>` : ''}</span>${f === 'w' && !o && l.filter(z => z.v.n === v.n).length + D.plus.filter(x => x.n === v.n).length < 2 ? `<button data-p2="${esc(k)}" aria-label="Do ${esc(v.n)} twice a week">Twice a week</button>` : ''}<button data-poff="${esc(k)}" aria-label="${o ? 'Put back' : 'Remove'} ${esc(v.n)}">${o ? 'Put back' : `<i>${ic('minus')}</i>`}</button></div>`; }).join('')}${p.map(([x, i]) => `<div class="cr"><span>${esc(x.n)}<small>New</small></span><button data-pun="${i}" aria-label="Remove ${esc(x.n)}"><i>${ic('minus')}</i></button></div>`).join('')}${adding === f ? `<div class="cadd">${type(`New ${N} chore…`)}</div>` : `<button class="ad" data-pnew="${f}">${ic('plus')}Add a ${N} chore</button>`}</section>`; }).join('') + '<button class="alt" data-pedit>Back to the days</button>';
   },
   done() { return `<div class="tick">${ic('check')}</div><h1 class="mid">${live && !unsent.size ? 'Your week is on the wall' : 'Your week is saved'}</h1>${live ? '' : '<p class="say mid">It goes on the wall when this phone is back on the home wifi.</p>'}<section class="card">${D.sum.map(([a, b]) => `<div class="row dn"><i>${ic('check')}</i><span>${esc(a)}<small>${b}</small></span></div>`).join('')}</section>`; }
 };
+// The last look before it goes on the wall: both people's workouts and the chores, day by day
+function lookPage() {
+  const l = csrc(), none = l.filter(z => !z.day && !z.done).length, m = Object.fromEntries([['s', 'steven'], ['t', 'tamara']].map(([f, w]) => [f, Workouts.mine(wall1, wall2, w)])), same = (f, i) => f === 's' ? exSame(f, i) : WD.every(i => exSame(f, i));
+  const ex = (f, i) => D.ex[f][i].length || !same(f, i) ? D.ex[f][i] : m[f].blank(at(i)) || Workouts.on(m[f].get, at(i)) === 'rest' ? [] : [Workouts.of(m[f].get, Workouts.on(m[f].get, at(i)), at(i)).n];
+  return `<h1>Happy with the week?</h1><p class="say">Look at it together. Go back to change anything.</p><div class="lw">${WD.map(i => { const a = ex('s', i), b = ex('t', i), c = l.filter(z => z.day === at(i)); return `<div><b>${day(at(i), { weekday: 'short' })}</b><p>${a.map(t => `<u style="${tint('steven')}">${esc(t)}</u>`).join('')}${b.map(t => `<u style="${tint('tamara')}">${esc(t)}</u>`).join('')}${c.map(z => `<u>${esc(z.q.n)}</u>`).join('')}${a.length + b.length + c.length ? '' : '<em>Nothing planned</em>'}</p></div>`; }).join('')}</div>${none ? `<p class="say">${none} chore${none === 1 ? ' has' : 's have'} no day yet. That’s fine.</p>` : ''}<div class="g two">${[['s', 'steven'], ['t', 'tamara']].map(([f, w]) => `<button class="p who lk ${D.ok?.[f] ? 'on' : ''}" style="${tint(w)}" data-pok="${f}" aria-pressed="${!!D.ok?.[f]}">${WHO[w][0]}<small>${D.ok?.[f] ? 'Happy with it' : 'Tap when happy'}</small></button>`).join('')}</div>`;
+}
 function planPage() {
   if (mbusy()) return mpage();
   if (wizard() && !D.paused) { const k = Object.keys(STEP)[D.step - 1], n = D.step - 1; return (D.step < 9 ? `<div class="tp"><button data-pback aria-label="Back">${ic('chevron-left')}</button>${n ? `<div class="pg" role="img" aria-label="Question ${n} of 7">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</div><span>${n} of 7</span>` : '<span></span>'}<button data-pstop aria-label="Stop for now">${ic('x')}</button></div>` : '') + Q[k](); }
@@ -251,7 +262,7 @@ function planPage() {
   return `<div class="hd"><b>${d.getDate()}</b><span>${day(t, { weekday: 'long' })}<small>${d.toLocaleDateString('en-AU', { month: 'long' })}</small></span></div><h1 class="big">${on ? 'Carry on planning' : was ? `${nxt ? 'Next' : 'This'} week is planned` : 'Let’s plan the week'}</h1><p class="say">${on ? 'Your answers so far are saved.' : was ? 'You can go through it again to change anything.' : '7 quick questions. Stop any time, your answers are saved.'}</p><p class="say"><b>${day(w)} to ${day(Plan.add(w, 6))}</b></p><button class="go" data-pstart>${on ? 'Carry on' : was ? 'Change the plan' : 'Start'}</button>${on ? '<button class="alt" data-pfresh>Start again</button>' : ''}${monthOffer()}`;
 }
 function planNav() {
-  const s = D.step; return s === 9 ? '<button class="go" data-pclose>Close</button>' : s === 1 ? '<button class="go" data-pnext>Looks right</button>' : s === 8 ? '<button class="go" data-pnext>Finish</button>' : '<button class="alt" data-pskip>Skip</button><button class="go" data-pnext>Next</button>';
+  const s = D.step; return s === 9 ? '<button class="go" data-pclose>Close</button>' : s === 1 ? '<button class="go" data-pnext>Looks right</button>' : s === 8 ? `<button class="go" data-pnext>${D.look ? 'Put it on the wall' : 'Next'}</button>` : '<button class="alt" data-pskip>Skip</button><button class="go" data-pnext>Next</button>';
 }
 function planTap(d) {
   if (monthTap(d)) return true; if (choreTap(d)) return true;
@@ -260,7 +271,9 @@ function planTap(d) {
   else if ('pclose' in d) { D = null; hold(); go('today'); }
   else if (!D) return false;
   else if ('pstop' in d) { D.paused = true; hold(); draw(true); scrollTo(0, 0); }
-  else if ('pback' in d) step(D.step - 1);
+  else if ('pback' in d) { if (D.look) { delete D.look; hold(); draw(true); scrollTo(0, 0); } else step(D.step - 1); }
+  else if (d.pok) { D.ok = { ...D.ok, [d.pok]: !D.ok?.[d.pok] }; hold(); draw(true); }
+  else if (d.p2) { const q = R[d.p2]?.v; if (q) D.plus.push({ n: q.n, f: 'w', id: rid(), who: q.who }); hold(); draw(true); }
   else if ('pskip' in d) skip(); else if ('pnext' in d) next(); else if ('ptype' in d) typedIn();
   else if (d.col) { $('toast').hidden = true; cur = +d.col; if (D.step === STEP.date) { D.date.i = D.date.i === cur ? null : cur; cur = D.date.i ?? -1; hold(); } draw(true); }
   else if (d.pick) answer(d.pick);
@@ -372,11 +385,11 @@ const gymWho = t => `<h1>Who’s working out?</h1>${Workouts.PEOPLE.map(w => { c
 // Which session is on a day
 function gymPick() {
   const id = Workouts.on(wget, gday), none = gme.blank(gday), D = day(gday, { weekday: 'long' });
-  return gback('Workouts') + `<h1>Pick for ${D}</h1><div class="g two">${[[false, 'Just this day'], [true, `Every ${D}`]].map(([v, n]) => `<button class="p ${gevery === v ? 'on' : ''}" data-gevery="${v ? 1 : ''}" aria-pressed="${gevery === v}">${n}</button>`).join('')}</div>
+  return gback('Workouts') + `<h1>Pick for ${gday === add(today(), 1) ? 'tomorrow' : D}</h1><p class="say">${none ? '' : `${esc(Workouts.of(wget, id, gday).n)} is planned. `}A change shows on the kitchen screen and on everyone’s Today page.</p><div class="g two">${[[false, 'Just this day'], [true, `Every ${D}`]].map(([v, n]) => `<button class="p ${gevery === v ? 'on' : ''}" data-gevery="${v ? 1 : ''}" aria-pressed="${gevery === v}">${n}</button>`).join('')}</div>
     <section class="card">${Workouts.IDS.map(i => `<button class="row" data-gput="${i}" aria-pressed="${i === id && !none}"><span>${esc(Workouts.of(wget, i, gday).n)}${i === id && !none ? '<small>On this day now</small>' : ''}</span>${ic(i === id && !none ? 'check' : 'plus')}</button>`).join('')}</section>`;
 }
 function gymPage() {
-  const t = today(), days = Workouts.week(t); if (!days.includes(gday)) { gday = t; gmove = gview = ''; }
+  const t = today(), tom = add(t, 1); if (![...Workouts.week(t), ...Workouts.week(tom)].includes(gday)) { gday = t; gmove = gview = ''; } const days = Workouts.week(gday);
   if (gcards) return gymWho(t);
   if (gview === 'pick') return gymPick();
   if (gview === 'check') return gymCheck(t);
@@ -384,10 +397,10 @@ function gymPage() {
   const id = Workouts.on(wget, gday), w = Workouts.of(wget, id, gday), l = Workouts.log(wget, gday), ses = Workouts.session(id), ph = ses ? Workouts.phases(wget, gday) : [], nx = ses && Workouts.next(wget, gday), [n, N] = Workouts.count(wget, t), len = Workouts.length(wget, gday), b = Workouts.body(wget, gday), tk = Workouts.ticks(wget, gday);
   const here = ph.find(p => p.x.some(e => e.n === nx?.n))?.id, open = gopen || here, part = p => { const d = p.x.every(e => Workouts.over(wget, gday, e)), o = open === p.id;
     return `<section class="ph ${d ? 'd' : ''} ${p.id === here && !l?.f ? 'cur' : ''}" style="${gtint(p.c)}"><button data-gph="${p.id}" aria-expanded="${o}"><i>${d ? ic('check') : ph.indexOf(p) + 1}</i><span><b>${esc(p.n)}</b><small>${esc(o ? p.how : p.x.map(e => e.w ? e.w.map(x => x[0]).join(', ') : e.n).join(', '))}</small></span><em>${p.m} min</em></button>${o ? p.x.map(gymRow).join('') : ''}</section>`; };
-  const none = gme.blank(gday), pick = gme.own || l?.f ? '' : `<button class="${none ? 'go' : 'alt'}" data-gpick>${none ? 'Pick a session' : 'Change this day'}</button>`;
-  return `<div class="ghd"><h1>${WHO[gwho][0]}</h1><button class="alt" data-gpeople>Change person</button></div>${sentNew() ? `<button class="sent" data-gseen>${ic('check')}<span>Your week is ready<small>${N} sessions, sent from the wall</small></span></button>` : ''}${Workouts.checkDue(wget, wkeys(), t) ? `<button class="sent" data-gcheck>${ic('list')}<span>Weekly check-in<small>See what changes ${un(t).getDay() ? 'this' : 'next'} week</small></span></button>` : ''}
+  const none = gme.blank(gday), pick = l?.f ? '' : `<button class="${none ? 'go' : 'alt'}" data-gpick>${none ? 'Pick a session' : 'Change this day'}</button>`;
+  return `<div class="ghd"><h1>${WHO[gwho][0]}</h1><button class="alt" data-gpeople>Change person</button></div>${Workouts.log(wget, tom)?.f ? '' : `<button class="alt" data-gtom>${days.includes(t) ? `Change tomorrow${gme.blank(tom) ? '' : `: ${esc(Workouts.of(wget, Workouts.on(wget, tom), tom).n)}`}` : 'Back to today'}</button>`}${sentNew() ? `<button class="sent" data-gseen>${ic('check')}<span>Your week is ready<small>${N} sessions, sent from the wall</small></span></button>` : ''}${Workouts.checkDue(wget, wkeys(), t) ? `<button class="sent" data-gcheck>${ic('list')}<span>Weekly check-in<small>See what changes ${un(t).getDay() ? 'this' : 'next'} week</small></span></button>` : ''}
     <div class="gw">${days.map(d => { const i = Workouts.on(wget, d), f = Workouts.log(wget, d)?.f; return `<button class="${d === gday ? 'on' : ''}" style="${glook(i)}" data-gday="${d}" aria-pressed="${d === gday}" aria-label="${day(d)}, ${gme.blank(d) ? 'empty' : esc(Workouts.of(wget, i, d).n)}${f ? ', done' : ''}"><small>${day(d, { weekday: 'short' })}</small><b>${f ? ic('check') : un(d).getDate()}</b></button>`; }).join('')}</div>
-    <section class="card gh" style="${glook(id)}"><h2>${none ? 'Nothing planned' : esc(w.n)}</h2><p>${gday === t ? 'Today' : day(gday, { weekday: 'long' })}${l?.f ? ', done' : ses ? `, about ${Workouts.mins(wget, gday)} min` : ''}</p></section>
+    <section class="card gh" style="${glook(id)}"><h2>${none ? 'Nothing planned' : esc(w.n)}</h2><p>${gday === t ? 'Today' : day(gday, { weekday: 'long' })}${Workouts.wasOn(wget, gday) ? `, was ${esc(Workouts.of(wget, Workouts.wasOn(wget, gday), gday).n)}` : ''}${l?.f ? ', done' : ses ? `, about ${Workouts.mins(wget, gday)} min` : ''}</p></section>
     ${gday > t ? '' : `<div class="did"><label><small>Weight, kg</small><input type="text" inputmode="decimal" data-gkg maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="Add" value="${b.kg ?? ''}"></label>${[['g', 'Gym'], ['w', 'Walk'], ['p', 'Pilates']].map(([f, n]) => `<button data-gdid="${f}" aria-pressed="${tk[f]}" class="${tk[f] ? 'on' : ''}">${n}</button>`).join('')}</div>`}
     ${ses && !l?.f && !Workouts.OLD.includes(id) ? `<div class="g">${[20, 45, 60].map(m => `<button class="p ${len === m ? 'on' : ''}" data-glen="${m}" aria-pressed="${len === m}">${m === 20 ? 'Short' : m === 45 ? '45 min' : 'Up to 60'}</button>`).join('')}</div>` : ''}`
     + (ses ? ph.map(part).join('') : all.length ? `<section class="card">${all.map(gymRow).join('')}</section>` : none ? '' : '<p class="say">Nothing to do today.</p>') + (ses ? '' : pick)
@@ -432,6 +445,7 @@ function gymTap(d) {
   if (d.gwho || 'gpeople' in d) $('toast').hidden = true;
   if (d.gwho) { gwho = d.gwho; mem.set('phone-gwho', gwho); gme = Workouts.mine(wall1, wall2, gwho); gcards = false; gday = today(); gmove = gview = gopen = ''; gend = 0; top(); }
   else if ('gpeople' in d) { gcards = true; gmove = gview = ''; gend = 0; top(); }
+  else if ('gtom' in d) { const t = today(); if (Workouts.week(gday).includes(t)) { gday = add(t, 1); gview = 'pick'; gevery = false; } else gday = t; gmove = gopen = ''; top(); }
   else if ('gpick' in d) { gview = 'pick'; gevery = false; top(); }
   else if ('gevery' in d) { gevery = !!d.gevery; draw(true); }
   else if (d.gput) { const D = day(gday, { weekday: 'long' }), ops = gme.put(gday, d.gput, gevery, today()); gview = gopen = ''; wapply(ops, `${D} is ${Workouts.of(wget, d.gput, gday).n}${gevery ? ', every week' : ''}`); top(); }
@@ -473,7 +487,7 @@ function gymType(i) {
 const gtyping = () => { const a = document.activeElement; return a?.matches?.('[data-gkg],[data-gr],[data-gm],#gq'); };
 
 // The cards on Today: their order, and the ones switched off. Kept on this phone only, so everyone can have their own
-const TC = { ev: 'On today', gym: 'Workout', rt: 'Chores today', din: 'Dinner tonight', lun: 'Lunch today', dont: 'To do', soon: 'Next 7 days' }, IN_HA = window !== window.top;
+const TC = { ev: 'On today', gym: 'Workout', tmr: 'Tomorrow', rt: 'Chores today', din: 'Dinner tonight', lun: 'Lunch today', dont: 'To do', soon: 'Next 7 days' }, IN_HA = window !== window.top;
 if (IN_HA) document.body.classList.add('inha');
 let arr = false, adrag = false, alog = [], acol = '', TL = mem.get('phone-cards', null);
 const tlist = () => { const o = Array.isArray(TL?.o) ? TL.o.filter((k, i, l) => TC[k] && l.indexOf(k) === i) : [], all = Object.keys(TC); all.forEach((k, i) => { if (!o.includes(k)) o.splice(all.slice(0, i).reduce((a, p) => Math.max(a, o.indexOf(p) + 1), 0), 0, k); }); return { o, h: Array.isArray(TL?.h) ? TL.h.filter(k => TC[k]) : [], c: Shades.phone(TL?.c) }; };
@@ -494,6 +508,9 @@ document.addEventListener('pointerdown', e => {
   row.onpointermove = q => { if (q.pointerId !== id) return; const y = Math.max(-from * H, Math.min((l.length - 1 - from) * H, q.clientY - y0)); to = from + Math.round(y / H); row.style.transform = `translateY(${y}px)`; l.forEach((x, i) => { if (x !== row) x.style.transform = i > from && i <= to ? `translateY(${-H}px)` : i < from && i >= to ? `translateY(${H}px)` : ''; }); };
   row.onpointerup = row.onpointercancel = q => { if (q.pointerId !== id) return; adrag = false; row.onpointermove = row.onpointerup = row.onpointercancel = null; if (q.type === 'pointercancel' || to === from) return draw(true); const v = tlist(); v.o.splice(to, 0, v.o.splice(from, 1)[0]); tset(v); };
 });
+// Steven's and Tamara's workouts tomorrow, with any change, and tomorrow's chores
+const pair = k => ['steven', 'tamara'].map(w => { const m = Workouts.mine(wall1, wall2, w), n = i => Workouts.of(m.get, i, k).n, o = Workouts.wasOn(m.get, k); return { w, n: m.blank(k) ? '' : n(Workouts.on(m.get, k)), was: o && n(o) }; });
+const tomorrow = k => card('Tomorrow', pair(k).filter(x => x.n).map(x => `<div class="row ${x.was ? 'nw' : ''}">${badge(x.w)}<span>${esc(x.n)}${x.was ? `<small>Changed, was ${esc(x.was)}</small>` : ''}</span></div>`).join('') + cwork(Chores.mon(k)).filter(z => z.day === k && !z.done).map(z => `<div class="row">${z.q.who === 'family' ? '<b class="w any">Any</b>' : badge(z.q.who)}<span>${esc(z.q.n)}</span></div>`).join(''), 'Nothing planned.');
 const PAGE = {
   plan: planPage, gym: gymPage,
   today() {
@@ -503,6 +520,7 @@ const PAGE = {
     const T = {
       ev: card('On today', events(t).map(eventRow).join(''), 'Nothing on today.'),
       gym: (Workouts.session(Workouts.on(wget, t)) ? card('Workout', `<button class="row" data-tab="gym"><span>${esc(Workouts.of(wget, Workouts.on(wget, t), t).n)}<small>${Workouts.log(wget, t)?.f ? 'Done' : `About ${Workouts.mins(wget, t)} min`}</small></span>${ic('chevron-right')}</button>`) : ''),
+      tmr: tomorrow(add(t, 1)),
       rt: (chores.some(z => !z.done) ? card('Chores today', chores.map(choreRow).join('')) : ''),
       din: card('Dinner tonight', items('wk').filter(z => z.v.k === t).map(meal).join(''), 'No ideas yet.'),
       lun: (R['lu/' + t] ? card('Lunch today', `<p class="none">${esc(R['lu/' + t].v.t)}</p>`) : ''),

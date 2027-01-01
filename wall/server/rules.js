@@ -11,7 +11,8 @@ const only = (o, keys) => Object.keys(o).every(k => keys.includes(k));
 const row = v => Array.isArray(v?.a) && only(v, ['a']) && str(v.a[0]) && v.a[0].length > 0 && flag(v.a[2]);
 const ink = v => Array.isArray(v) && v.length <= 60 && v.every(p => Array.isArray(p) && p.length <= 600 && p.every(q => Array.isArray(q) && q.length === 2 && q.every(n => num(n, -5000, 5000))));
 
-const DAY = new Set([...IDS, ...OLD]), SESSION = new Set([...IDS.filter(session), ...OLD]), int = (v, a, b) => Number.isInteger(v) && num(v, a, b);
+const DAY = new Set([...IDS.filter(i => i !== 'run'), ...OLD]), SESSION = new Set([...IDS.filter(session), ...OLD]), int = (v, a, b) => Number.isInteger(v) && num(v, a, b);
+const run = v => v.run === undefined || v.run === 1 && v.w === 'active'; // a run is an active day with a mark on it
 const map = (o, ok) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length <= 40 && Object.entries(o).every(([k, v]) => str(k, 60) && ok(v));
 const move = e => !!e && typeof e === 'object' && only(e, ['n', 'q', 'i', 'l', 'g', 's', 'r', 'u', 'b', 'h']) && (e.q === undefined ? str(e.n, 60) && e.n.length > 0 : e.n === undefined && Object.hasOwn(POOL, e.q)) && (e.i === undefined || int(e.i, 0, 9)) && flag(e.l) && ['m', 'a', 'f'].includes(e.g) && int(e.s, 1, 10) && (e.q && e.r === undefined || int(e.r, 0, 600)) && (e.u === undefined || UNITS.includes(e.u)) && (e.b === undefined || int(e.b, 1, 9)) && str(e.h ?? '', 20);
 
@@ -32,8 +33,10 @@ const CHECK = {
   hc: v => only(v, ['id', 'e']) && str(v.id) && typeof v.e === 'string' && ID.test(v.e),
   // Workouts (public/workouts.js): a changed session, the usual week, one day, and what was done
   wo: v => only(v, ['id', 'n', 'w', 'x']) && SESSION.has(v.id) && str(v.n, 40) && v.n.length > 0 && Array.isArray(v.w) && v.w.length <= 10 && v.w.every(e => Array.isArray(e) && (e.length === 2 || e.length === 3) && e.every(t => str(t, 60))) && Array.isArray(v.x) && v.x.length > 0 && v.x.length <= 14 && v.x.every(move) && (l => new Set(l).size === l.length)(v.x.filter(e => e.n).map(e => e.n)),
-  ww: (v, k) => only(v, ['w']) && DAY.has(v.w) && /^[0-6]$/.test(k), wp: (v, k) => only(v, ['w']) && DAY.has(v.w) && date(k),
-  wl: (v, k) => only(v, ['w', 'x', 'k', 'r', 'c', 'z', 't', 's', 'f']) && DAY.has(v.w) && date(k) && flag(v.s) && flag(v.f) && map(v.x, n => Number.isInteger(n) && num(n, 1, 10)) && (v.k === undefined || map(v.k, a => Array.isArray(a) && a.length <= 10 && a.every(t => str(t, 12))))
+  ww: (v, k) => only(v, ['w', 'run']) && DAY.has(v.w) && run(v) && /^[0-6]$/.test(k),
+  // was: what the day was going to be, when it's changed during the week
+  wp: (v, k) => only(v, ['w', 'run', 'was']) && DAY.has(v.w) && run(v) && (v.was === undefined || DAY.has(v.was) || v.was === 'run') && date(k),
+  wl: (v, k) => only(v, ['w', 'x', 'k', 'r', 'c', 'z', 't', 's', 'f', 'run']) && DAY.has(v.w) && run(v) && date(k) && flag(v.s) && flag(v.f) && map(v.x, n => Number.isInteger(n) && num(n, 1, 10)) && (v.k === undefined || map(v.k, a => Array.isArray(a) && a.length <= 10 && a.every(t => str(t, 12))))
     && (v.r === undefined || map(v.r, a => Array.isArray(a) && a.length <= 10 && a.every(n => n === '' || int(n, 0, 600)))) && (v.c === undefined || map(v.c, t => str(t, 60) && t.length > 0)) && (v.z === undefined || Array.isArray(v.z) && v.z.length <= 20 && v.z.every(t => str(t, 60))) && [undefined, 45, 60].includes(v.t),
   // Weight, what was ticked, and measurements. Shown on the phone only
   wb: (v, k) => only(v, ['kg', 'g', 'w', 'p']) && date(k) && (v.kg === undefined || num(v.kg, 30, 250)) && [v.g, v.w, v.p].every(flag),

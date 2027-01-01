@@ -38,11 +38,11 @@
     {"id": "spare", "n": "Spare Pilates", "w": [["Standing arm circles", "10 each way"], ["Bodyweight squats", "15"], ["Footwork, easy", "20"], ["Bridges, easy", "10"]], "x": [{"n": "Leg circles", "g": "m", "s": 3, "r": 10, "u": "each way", "b": 1, "h": "H"}, {"n": "Side-lying leg press", "g": "m", "s": 3, "r": 15, "u": "each leg", "b": 1, "h": "H"}, {"n": "Pulling straps", "g": "m", "s": 3, "r": 12, "b": 1, "h": "M"}, {"n": "Short box round back", "g": "m", "s": 3, "r": 12, "b": 1, "h": "All on"}, {"n": "Elephant", "g": "m", "s": 3, "r": 15, "b": 1, "h": "H"}, {"n": "Plank to pike", "g": "m", "s": 3, "r": 8, "b": 1, "h": "M"}, {"n": "Footwork, small fast pulses", "g": "f", "s": 3, "r": 30, "u": "sec"}]}
   ];
   for (const w of LIB) for (const e of w.x) if (e.h) MOVES[e.n] = { m: 'rf', k: 'r', r: e.r, ...(e.u ? { u: e.u } : {}), h: e.h };
-  const DAYS = { walk: { id: 'walk', n: 'Walk', w: [], x: [{ n: 'Walk', g: 'm', s: 1, r: 0 }] }, active: { id: 'active', n: 'Active day', w: [], x: [{ n: 'Get moving', g: 'm', s: 1, r: 0 }] }, rest: { id: 'rest', n: 'Rest', w: [], x: [] } };
+  const DAYS = { walk: { id: 'walk', n: 'Walk', w: [], x: [{ n: 'Walk', g: 'm', s: 1, r: 0 }] }, run: { id: 'run', n: 'Run', w: [], x: [{ n: 'Run', g: 'm', s: 1, r: 0 }] }, active: { id: 'active', n: 'Active day', w: [], x: [{ n: 'Get moving', g: 'm', s: 1, r: 0 }] }, rest: { id: 'rest', n: 'Rest', w: [], x: [] } };
   // The first version's sessions. Days already logged keep their name, and days still to come use the new one
   const OLD = { 1: ['ga', 'Full body'], 2: ['gb', 'Back and shoulders'], 4: ['gc', 'Lower body'], 5: ['gd', 'Full body 2'] }, now = id => OLD[id]?.[0] || id;
-  const WEEK = ['rest', 'ga', 'gb', '3', 'walk', 'gc', 'gd'], IDS = [...LIB.map(w => w.id), 'walk', 'active', 'rest'], UNITS = ['each leg', 'each side', 'each way', 'sec', 'sec each side', 'min', 'times', 'rounds'];
-  const LOOK = { ga: ['pink', 'hug'], gb: ['blue', 'hug'], gc: ['pink', 'hug'], gd: ['blue', 'hug'], 1: ['pink', 'hug'], 2: ['blue', 'hug'], 3: ['green', 'yoga'], 4: ['pink', 'hug'], 5: ['blue', 'hug'], spare: ['green', 'yoga'], walk: ['yellow', 'hike'], active: ['yellow', 'hike'], rest: ['grey', 'mug'] };
+  const WEEK = ['rest', 'ga', 'gb', '3', 'walk', 'gc', 'gd'], IDS = [...LIB.map(w => w.id), 'walk', 'run', 'active', 'rest'], UNITS = ['each leg', 'each side', 'each way', 'sec', 'sec each side', 'min', 'times', 'rounds'];
+  const LOOK = { ga: ['pink', 'hug'], gb: ['blue', 'hug'], gc: ['pink', 'hug'], gd: ['blue', 'hug'], 1: ['pink', 'hug'], 2: ['blue', 'hug'], 3: ['green', 'yoga'], 4: ['pink', 'hug'], 5: ['blue', 'hug'], spare: ['green', 'yoga'], walk: ['yellow', 'hike'], run: ['yellow', 'hike'], active: ['yellow', 'hike'], rest: ['grey', 'mug'] };
   // Seconds of rest after a strength set, and after a round. WORK: back at work, so weekdays from then are 45 minutes at most
   const REST = 90, ROUND = 45, WORK = '2027-01-04', GYM = ['ga', 'gb', 'gc', 'gd'], ZERO = '2026-12-28';
   const CUE = { ...Object.fromEntries(Object.entries(MOVES).map(([n, m]) => [n, m.cue])), 'Footwork': 'Lie down, push through feet, don’t lock knees', 'Bridges': 'Feet on bar, lift hips, keep carriage still. Headrest flat', 'Scooter': 'One knee on carriage, push that leg back', 'Arms in straps': 'Lie down, press straight arms to hips', 'Knee stretches': 'Kneel, hands on bar, push with legs', 'Plank to pike': 'Hands on bar, feet on carriage end, lift hips', 'Leg circles': 'Feet in straps, keep hips still', 'Side-lying leg press': 'Lie on side, one foot on bar, push', 'Pulling straps': 'Lie on long box facing the straps, pull to hips', 'Short box round back': 'Sit on box, feet under strap, curl back', 'Elephant': 'Hands on bar, feet flat, pull carriage in with abs' };
@@ -184,11 +184,23 @@
     if (id !== was && log(get, k)) ops.push(['wl/' + k, null]);
     return ops;
   }
-  // The Sunday plan's exercise days. ex: what Tamara picked for each day, Monday first. No picks at all goes back to the usual week
+  // A run is saved as an active day with run: 1, so a version of the wall from before runs still understands it
+  const pack = v => v?.w === 'run' ? { ...v, w: 'active', run: 1 } : v, unpack = v => { if (!v?.run) return v; const { run, ...r } = v; return { ...r, w: 'run' }; };
+  // Remember what a day was going to be when it's changed after the week has started, so the other person can see it. Only for what's left of this week, and tomorrow
+  function note(get, ops, t) {
+    const m = new Map(ops), after = q => m.has(q) ? m.get(q) ?? undefined : get(q);
+    for (const d of new Set([...week(t).filter(d => d >= t), add(t, 1)])) {
+      if (log(get, d)?.f) continue; const old = on(get, d), id = on(after, d), first = get('wp/' + d)?.was ?? old;
+      if (id !== old) m.set('wp/' + d, { w: id, ...(first === id ? {} : { was: first }) });
+    }
+    return [...m];
+  }
+  const wasOn = (get, k) => { const w = get('wp/' + k)?.was; return w && w !== on(get, k) && !log(get, k)?.f ? w : ''; };
+  // The Sunday plan's exercise days. ex: what was picked for each day, Monday first. No picks at all goes back to the usual week
   function allot(get, w, ex, t) {
     const ops = [], any = ex.some(l => l.length), days = week(w); let g = 0, p = 0;
     days.forEach((d, i) => {
-      const s = ex[i].join(' '), id = /gym|weights|strength/i.test(s) ? GYM[g++ % 4] : /pilates|reformer/i.test(s) ? ['3', 'spare'][p++ % 2] : /walk/i.test(s) ? 'walk' : s ? 'active' : 'rest';
+      const s = ex[i].join(' '), id = /gym|weights|strength/i.test(s) ? GYM[g++ % 4] : /pilates|reformer/i.test(s) ? ['3', 'spare'][p++ % 2] : /walk/i.test(s) ? 'walk' : /\brun/i.test(s) ? 'run' : s ? 'active' : 'rest';
       if (d < t || log(get, d)?.f) return; const was = on(get, d), to = any ? id : usual(get, dow(d));
       if (any && to !== was) ops.push(['wp/' + d, { w: id }]); if (!any && get('wp/' + d)) ops.push(['wp/' + d, null]); if (to !== was && log(get, d)) ops.push(['wl/' + d, null]);
     });
@@ -240,10 +252,10 @@
   // One person's view of the records: get and keys to look things up, ops to turn changes back into theirs
   function mine(all, list, who) {
     const own = who === 'tamara', to = q => own ? q : OWN.test(q) ? q.replace('/', `/${who}-`) : ['m/wcheck', 'm/wsent'].includes(q) ? `${q}-${who}` : q;
-    const get = q => all(to(q)) ?? (!own && q.startsWith('ww/') ? { w: 'rest' } : undefined), ops = l => l && l.map(([q, v]) => [to(q), v]);
+    const get = q => unpack(all(to(q))) ?? (!own && q.startsWith('ww/') ? { w: 'rest' } : undefined), ops = l => l && l.map(([q, v]) => [to(q), pack(v)]);
     // blank: nobody has said what this day is yet. none: that goes for every day
     const blank = k => !own && !all(to('wp/' + k)) && !all(to('ww/' + dow(k))) && !log(get, k), keys = () => list().flatMap(q => { const m = OWN.exec(q); return !m ? [q] : (m[2] || 'tamara') === who ? [`${m[1]}/${m[3]}`] : []; });
-    return { who, own, get, keys, ops, blank, none: () => !own && !keys().some(q => /^w[wpl]\//.test(q)), put: (k, id, every, t) => blank(k) && id === 'rest' && !every ? [['wp/' + k, { w: id }]] : move(get, k, id, every, t, own) };
+    return { who, own, get, keys, ops, blank, none: () => !own && !keys().some(q => /^w[wpl]\//.test(q)), put: (k, id, every, t) => blank(k) ? id === 'rest' && !every ? [['wp/' + k, { w: id }]] : move(get, k, id, every, t, own) : note(get, move(get, k, id, every, t, own), t) };
   }
-  return { PEOPLE, mine, LIB, IDS, OLD: Object.keys(OLD), POOL, MOVES, LOOK, CUE, SPRING, SAFE, UNITS, REST, PARTS, WORK, add, week, of, on, log, usual, session, kind, say, rounds, length, setLength, items, phases, mins, sets, did, skipped, over, mark, tick, skip, finish, short, lift, reps, unit, counts, last, aim, shown, done, copy, about, options, swap, mix, move, allot, step, drop, join, all, changed, reset, steps, next, count, words, body, ticks, toggle, weigh, averages, measured, measureDue, measure, checkWeek, checkDue, review };
+  return { PEOPLE, mine, LIB, IDS, OLD: Object.keys(OLD), POOL, MOVES, LOOK, CUE, SPRING, SAFE, UNITS, REST, PARTS, WORK, add, week, of, on, log, usual, session, kind, say, rounds, length, setLength, items, phases, mins, sets, did, skipped, over, mark, tick, skip, finish, short, lift, reps, unit, counts, last, aim, shown, done, copy, about, options, swap, mix, move, note, wasOn, allot, step, drop, join, all, changed, reset, steps, next, count, words, body, ticks, toggle, weigh, averages, measured, measureDue, measure, checkWeek, checkDue, review };
 });
