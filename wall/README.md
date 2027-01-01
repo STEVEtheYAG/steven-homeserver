@@ -63,6 +63,8 @@ Weather by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Icons by [Lucide](
 
 **Sunday plan:** the Plan tab in the phone app asks 7 questions (dinners, lunches, groceries, something fun, date, exercise, chores) and Finish puts the answers on the wall. `public/plan.js` turns answers into records; `public/phone.js` has the screens. Answers wait on the phone until Finish. On Sundays the app opens on the plan and the wall shows a nudge until that week is done (`m/plan`). Lunches are `lu/<date>`. Planned events have ids starting pf- (fun), pd- (date), pxs- and pxt- (exercise), so going through the plan again changes them instead of doubling up.
 
+**Made stickers:** Stickers, then someone’s own tab, opens the creator. `public/maker.js` holds the hair, clothes, hats and activities. A made sticker is one word, `mk-<activity>-<picks>`, kept in `mk/` and used as the sticker’s name on the wall. To add an activity, add it to `ACT` and `SORT`. Keep old letters and numbers meaning the same thing, or saved stickers change.
+
 **Surprise stickers:** three a day, dealt from the date by `public/surprise.js`, so nothing is saved. They only sit on bare paper or fridge and hop away when something needs the space. Moving or resizing one keeps it as an ordinary sticker; `m/sup` remembers which of today's were deleted or kept.
 
 **Month:** every day is its own tile, and event names shrink a little before they're ever cut. Tapping a day opens it over the calendar (`#under` holds the month behind it), and closing, saving or removing goes back to the same month.
