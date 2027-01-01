@@ -83,3 +83,24 @@ test('filling an empty week: the same session can go on two days, and rest count
   a.go(a.put(TUE, 'rest', false, MON)); assert.ok(!a.blank(TUE)); assert.ok(a.blank(FRI)); assert.equal(W.on(a.get, FRI), 'rest');
 });
 test('names only go in front of workout records, and only the household’s', () => { for (const k of ['wl/locky-' + MON, 'wl/steven-soon', 'wp/ivy-steven-' + MON]) assert.ok(badOp([k, { o: 0, v: k[1] === 'p' ? { w: 'ga' } : { w: 'ga', x: {} } }]), k); assert.equal(badOp(['wl/steven-' + MON, null]), null); });
+
+test('a run is saved as an active day with a mark, so an older wall still understands it', () => {
+  const s = store(), p = person(s, 'steven'); p.go(p.put(WED, 'run', false, MON)); assert.deepEqual(s.R['wp/steven-' + WED], { w: 'active', run: 1 }); assert.equal(W.on(p.get, WED), 'run');
+  p.go(W.finish(p.get, WED)); assert.equal(s.R['wl/steven-' + WED].run, 1); assert.equal(W.on(p.get, WED), 'run'); assert.ok(W.log(p.get, WED).f); p.go(W.finish(p.get, WED)); assert.ok(!W.log(p.get, WED).f);
+  p.go(p.put(FRI, 'run', true, MON)); assert.equal(W.on(p.get, W.add(FRI, 7)), 'run');
+  assert.ok(badOp(['wp/' + WED, { o: 0, v: { w: 'run' } }])); assert.ok(badOp(['wp/' + WED, { o: 0, v: { w: 'ga', run: 1 } }]));
+});
+test('a day changed during the week remembers what it was, until it is put back', () => {
+  const s = store(), p = person(s, 'tamara'); assert.equal(W.wasOn(p.get, WED), '');
+  p.go(p.put(WED, 'walk', false, TUE)); assert.equal(W.wasOn(p.get, WED), '3'); assert.equal(W.wasOn(p.get, '2026-12-24'), 'walk'); // the two days trade places, so both changed
+  p.go(p.put(WED, 'rest', false, TUE)); assert.equal(W.wasOn(p.get, WED), '3');
+  p.go(p.put(WED, '3', false, TUE)); assert.equal(W.on(p.get, WED), '3'); assert.equal(W.wasOn(p.get, WED), '');
+  const q = person(store(), 'tamara'); q.go(q.put(WED, 'active', true, TUE)); assert.equal(W.wasOn(q.get, WED), '3'); assert.equal(W.wasOn(q.get, W.add(WED, 7)), '');
+});
+test('filling in an empty day, planning a later week or the Sunday plan is not a change', () => {
+  const s = store(), p = person(s, 'steven'); p.go(p.put(WED, 'run', false, TUE)); assert.equal(W.wasOn(p.get, WED), '');
+  p.go(p.put(WED, 'rest', false, TUE)); assert.equal(W.wasOn(p.get, WED), 'run');
+  const t = person(s, 'tamara'); t.go(t.put(W.add(WED, 7), 'active', false, TUE)); assert.equal(W.wasOn(t.get, W.add(WED, 7)), '');
+  t.go(W.allot(t.get, W.add(MON, 7), [['Run'], [], [], [], [], [], []], SAT)); assert.equal(W.on(t.get, W.add(MON, 7)), 'run'); assert.equal(W.wasOn(t.get, W.add(MON, 7)), '');
+  p.go(p.put(W.add(MON, 7), 'run', false, '2026-12-27')); p.go(p.put(W.add(MON, 7), 'walk', false, '2026-12-27')); assert.equal(W.wasOn(p.get, W.add(MON, 7)), 'run'); // Sunday night, Monday changed
+});
