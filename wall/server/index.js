@@ -34,7 +34,7 @@ const voice = new Voice(DATA, music, { url: process.env.EARS_URL, auth: process.
 // Things going on and off the shopping list are counted here (sc/ records), whichever screen, voice or plan they came from
 const save = ops => { ops = [...ops, ...tally(store.recs, ops)]; const rev = store.apply(ops); all('changes', { rev, ops }); if (ops.some(([k]) => k.startsWith('hc/'))) news(); };
 const calendar = new Calendar(DATA, { url: process.env.CAL_URL, store, changed: news, apply: ops => { const good = ops.filter(op => { const why = badOp(op); if (why) console.warn('Calendar:', why); return !why; }); if (good.length) save(good); } });
-const homeView = () => { music.remember(); music.fresh(); const { e, ...cam } = cams.view(), h = ha.view(); return { ...h, e: { ...h.e, ...e }, cam, power: power.view(), music: music.view(), cal: calendar.view() }; };
+const homeView = () => { music.remember(); music.fresh(); music.keep(); const { e, ...cam } = cams.view(), h = ha.view(); return { ...h, e: { ...h.e, ...e }, cam, power: power.view(), music: music.view(), cal: calendar.view() }; };
 
 function server() {
   const mem = () => { try { const t = fs.readFileSync('/proc/meminfo', 'utf8'), g = k => +new RegExp(`${k}:\\s+(\\d+)`).exec(t)[1] * 1024; return [g('MemTotal') - g('MemAvailable'), g('MemTotal')]; } catch { return [os.totalmem() - os.freemem(), os.totalmem()]; } };

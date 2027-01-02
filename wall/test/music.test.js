@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { Music } = require('../server/music');
-const S = 'media_player.spotify_x', L = 'media_player.lounge', FULL = 131072 | 2048 | 512 | 32768 | 16384 | 32 | 16 | 4 | 1;
+const S = 'media_player.spotify_x', L = 'media_player.lounge', FULL = 131072 | 2048 | 512 | 32768 | 16384 | 32 | 16 | 4 | 2 | 1;
 function make(sp = {}, so = {}, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mu-'))) {
   const st = (state, attributes) => ({ state, attributes }), sent = [];
   const ha = { ok: true, url: 'http://ha', hide: new Set(), platform: new Map([[S, 'spotify'], [L, 'sonos'], ['media_player.tv', 'samsung']]), tell() {}, states: new Map([[S, st(sp.s || 'idle', { supported_features: sp.s ? FULL : 2048, source_list: ['Kitchen screen', 'Phone'], ...sp.a })], [L, st(so.s || 'idle', { friendly_name: 'Lounge', supported_features: FULL, ...so.a })], ['media_player.tv', st('playing', {})]]) };
@@ -181,4 +181,53 @@ test('Spotify isn’t asked while it is unavailable, and the last covers stay', 
 test('when Spotify was never reached, that isn’t a refusal', async t => {
   const { m, ha, c, after } = refusing(t), was = ha.states.get(L); ha.states.set(L, { state: 'unavailable', attributes: {} }); await after(0); await after(1.1); assert.equal(c.asked, 0); assert.equal(m.fails, 0);
   ha.states.set(L, was); c.why = 'Invalid Spotify account specified'; assert.equal(await after(1.1), 1); assert.equal(m.fails, 0); c.no = false; assert.equal(await after(1.1), 2);
+});
+
+// ---- Moving in a song, next and previous, and songs that follow by themselves
+const now = () => new Date().toISOString(), tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
+const more = m => { m.by = async (by, page) => page ? [] : ['one', 'two', 'three', 'four', 'five', 'six'].map(n => ({ uri: 'spotify:track:' + n, n, by })); };
+const song = (t, pos, o) => ({ source: 'Kitchen screen', media_title: t, media_artist: 'Band', media_content_id: 'spotify:track:' + t, media_duration: 200, media_position: pos, media_position_updated_at: now(), ...o });
+const did = sent => sent.filter(d => d.domain === 'media_player').map(d => [d.service, d.service_data.media_content_id ?? d.service_data.seek_position, d.service_data.enqueue].filter(x => x !== undefined));
+test('the song can be moved, but not past its end, and not when its length isn’t known', async () => {
+  const { m, sent } = make({}, { s: 'playing', a: song('a', 5) }); assert.equal(m.view().can.seek, true);
+  await m.act({ do: 'seek', v: 90 }); await m.act({ do: 'seek', v: 999 }); assert.deepEqual(did(sent), [['media_seek', 90], ['media_seek', 199]]);
+  for (const v of [-1, 1.5, '9', null]) await assert.rejects(m.act({ do: 'seek', v }));
+  const tv = make({}, { s: 'playing', a: { media_title: 'TV' } }); assert.equal(tv.m.view().can.seek, false); await assert.rejects(tv.m.act({ do: 'seek', v: 9 }));
+});
+test('a song picked on the kitchen screen is followed by others: one is lined up just before the end', async () => {
+  const { m, ha, sent, dir } = make({ s: 'paused', a: { source: 'Kitchen screen' } }); more(m); m.to = 'spotify:Kitchen screen'; const on = (t, pos) => { ha.states.set(S, { state: 'playing', attributes: { supported_features: FULL, source_list: [], ...song(t, pos) } }); m.keep(); return tick(); };
+  const [p] = m.offer([{ uri: 'spotify:track:a', n: 'a', by: 'Band', pic: '' }]); await m.act({ do: 'found', v: p.id });
+  await on('a', 10); assert.deepEqual(did(sent), [['play_media', 'spotify:track:a']]); // not too early, as Spotify's queue can't be emptied
+  await on('a', 192); await on('a', 195); const q = did(sent); assert.equal(q.length, 2); assert.equal(q[1][2], 'add');
+  const b = q[1][1].split(':')[2]; await on(b, 1); assert.equal(m.air.t, b); await on(b, 190); const c = did(sent)[2]; assert.equal(c[2], 'add'); assert.notEqual(c[1], q[1][1]);
+  assert.equal(make({}, {}, dir).m.air.t, b); // a restart keeps it
+  m.air.from = 0; await on('from a phone', 190); assert.equal(m.air, null); await on('from a phone', 195); assert.equal(did(sent).length, 3);
+});
+test('next and previous work on a song played by itself', async () => {
+  const { m, ha, sent } = make({ s: 'playing', a: song('a', 1) }); more(m); m.to = 'spotify:Kitchen screen'; const on = (t, pos) => { ha.states.set(S, { state: 'playing', attributes: { supported_features: FULL, source_list: [], ...song(t, pos) } }); m.keep(); return tick(); };
+  m.begin(S, 'spotify:track:a', 'a'); await on('a', 1); await m.act({ do: 'prev' }); assert.deepEqual(did(sent).at(-1), ['media_seek', 0]);
+  await m.act({ do: 'next' }); const b = did(sent).at(-1); assert.equal(b[0], 'play_media'); assert.notEqual(b[1], 'spotify:track:a');
+  await on('a', 2); assert.ok(m.air); // Spotify still says the old one for a moment
+  await on(b[1].split(':')[2], 50); await m.act({ do: 'prev' }); assert.deepEqual(did(sent).at(-1), ['media_seek', 0]);
+  await on(b[1].split(':')[2], 1); await m.act({ do: 'prev' }); assert.deepEqual(did(sent).at(-1), ['play_media', 'spotify:track:a']);
+  await on('a', 1); await m.act({ do: 'next' }); assert.deepEqual(did(sent).at(-1), b);
+});
+test('the last song in a Sonos line-up gets more after it, once, and next waits for them', async () => {
+  const q = (t, at, of, o) => ({ ...song(t, 50), queue_position: at, queue_size: of, ...o }), x = make({}, { s: 'playing', a: q('a', 1, 2) }), { m, ha, sent } = x; more(m); m.settle = 1;
+  const on = a => { ha.states.set(L, { state: 'playing', attributes: { friendly_name: 'Lounge', supported_features: FULL, ...a } }); m.keep(); return tick(20); };
+  await on(q('a', 1, 2)); await on(q('b', 2, 2, { repeat: 'all' })); await on(q('b', undefined, undefined)); assert.equal(sent.length, 0);
+  await on(q('b', 2, 2)); await on(q('b', 2, 2)); assert.equal(did(sent).length, 5); assert.ok(did(sent).every(d => d[2] === 'add'));
+  sent.length = 0; m.settle = 1e5; await on(q('z', 7, 7)); await m.act({ do: 'next' }); assert.deepEqual(did(sent).map(d => d[0]), [...Array(5).fill('play_media'), 'media_next_track']);
+  clearTimeout(m.topT); sent.length = 0; ha.states.get(L).attributes.media_position = 0; ha.states.get(L).attributes.queue_position = 1; await m.act({ do: 'prev' }); assert.deepEqual(did(sent), [['media_seek', 0]]);
+  ha.states.get(L).attributes.queue_position = 3; await m.act({ do: 'prev' }); assert.deepEqual(did(sent).at(-1), ['media_previous_track']);
+});
+test('more songs: the artist, with lately played ones mixed in, and nothing heard already unless it has all been', async () => {
+  const { m } = make(); more(m); m.recent = ['r1', 'r2'].map(n => ({ uri: 'spotify:track:' + n, n })); m.heard = ['one', 'two'];
+  const l = (await m.more('Band', 'spotify:track:three')).map(x => x.n); assert.equal(l.length, 5); assert.ok(!l.some(n => ['one', 'two', 'three'].includes(n))); assert.match(l[2], /^r/);
+  m.by = async () => { throw new Error('429'); }; assert.deepEqual((await m.more('Band', '')).map(x => x.n).sort(), ['r1', 'r2']); m.heard = ['r1', 'r2']; assert.equal((await m.more('Band', '')).length, 2);
+  m.recent = []; m.heard = []; assert.deepEqual(await m.more('Band', ''), []);
+});
+test('if Spotify still shows the old song after a skip, Home Assistant is asked to look once more', async t => {
+  const { m, ha, sent } = make({ s: 'playing', a: song('a', 1) }); t.mock.timers.enable({ apis: ['setTimeout'] }); const asks = () => sent.filter(d => d.service === 'update_entity').length;
+  m.check(); t.mock.timers.tick(1600); assert.equal(asks(), 1); m.check(); ha.states.get(S).attributes.media_content_id = 'spotify:track:b'; t.mock.timers.tick(1600); assert.equal(asks(), 1);
 });

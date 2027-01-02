@@ -29,6 +29,8 @@ Weather by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Icons by [Lucide](
 
 **Recently played:** the covers in the Music pop-up come from Spotify's own history, through Home Assistant, one for each cover. Tapping one plays that song. On Sonos, the covers after it follow.
 
+**Radio:** when a song or a Sonos line-up runs out, more follow (`more`, `keep` and `skip` in `server/music.js`): songs by the same artist from Spotify's search, with lately played ones mixed in. Spotify closed its own similar songs to small apps. Without the Spotify ID and secret, only the lately played ones follow. On Spotify's own speakers one song is queued 12 seconds before the end, as that queue can't be emptied. Playlists on those speakers, and music started from a phone, are left to Spotify.
+
 **Last played:** the player with Millie shows the song on now, or the last one heard. It's kept with its cover in `last-song.json` in the data folder, so play can start it again.
 
 **Everywhere:** with two or more Sonos speakers, the Everywhere button groups them all. Tapping one speaker takes the music back to just that one. Alexa's own "Everywhere" in Spotify's list is hidden, as it leaves the Sonos speakers out. Sonos plays Spotify with its own sign-in, so Spotify has to be added in the Sonos app too. The wall says so if it isn't.

@@ -44,10 +44,10 @@ class Songs {
     if (!r.ok) throw no('Spotify didn’t accept the ID and secret', r.status === 400 || r.status === 401 ? 401 : 502);
     const d = await r.json(); this.token = d.access_token; this.until = Date.now() + (d.expires_in - 60) * 1000;
   }
-  async ask(q, again) {
+  async ask(q, again, offset = 0) {
     if (!this.token || Date.now() > this.until) await this.sign();
-    const r = await fetch(`${this.api}/v1/search?${new URLSearchParams({ q, type: 'track', market: 'AU', limit: '10' })}`, { headers: { Authorization: 'Bearer ' + this.token }, signal: AbortSignal.timeout(8000) });
-    if (r.status === 401 && !again) { this.token = ''; return this.ask(q, true); }
+    const r = await fetch(`${this.api}/v1/search?${new URLSearchParams({ q, type: 'track', market: 'AU', limit: '10', ...(offset ? { offset: String(offset) } : {}) })}`, { headers: { Authorization: 'Bearer ' + this.token }, signal: AbortSignal.timeout(8000) });
+    if (r.status === 401 && !again) { this.token = ''; return this.ask(q, true, offset); }
     if (!r.ok) throw no('Spotify answered ' + r.status, 502);
     return ((await r.json()).tracks?.items || []).filter(x => x && /^spotify:track:\w+$/.test(x.uri) && x.is_playable !== false).map(x => ({ uri: x.uri, n: String(x.name), by: (x.artists || []).map(a => a.name).join(', '), pic: x.album?.images?.at(-2)?.url || x.album?.images?.[0]?.url || '' }));
   }
@@ -55,6 +55,12 @@ class Songs {
   async find(q) {
     const k = q.trim().toLowerCase(); if (this.had.has(k)) return this.had.get(k);
     const l = await this.look(q.trim()); this.had.set(k, l); if (this.had.size > 50) this.had.delete(this.had.keys().next().value); return l;
+  }
+  // More by one artist, ten at a time. "A, B" can be two artists or one name with a comma, so the whole name goes first
+  async by(artist, page = 0) {
+    if (!this.set) return []; const k = `by|${artist}|${page}`; if (this.had.has(k)) return this.had.get(k);
+    let l = []; for (const a of new Set([artist, artist.split(', ')[0]])) { const who = plain(a); l = who ? (await this.ask(`artist:"${a.replace(/"/g, '')}"`, false, page * 10)).filter(x => ` ${plain(x.by)} `.includes(` ${who} `)) : []; if (l.length) break; }
+    this.had.set(k, l); if (this.had.size > 50) this.had.delete(this.had.keys().next().value); return l;
   }
   async look(q) {
     // "Dreams by Fleetwood Mac" is a title and a band, but "Stand by Me" is only a title, so the band has to match
@@ -66,7 +72,7 @@ class Songs {
 }
 
 class Voice {
-  constructor(dir, music, { url = 'http://family-ears:8070', ...o } = {}) { Object.assign(this, { music, url, songs: new Songs(dir, o) }); }
+  constructor(dir, music, { url = 'http://family-ears:8070', ...o } = {}) { Object.assign(this, { music, url, songs: new Songs(dir, o) }); if (music) music.by = (a, page) => this.songs.by(a, page); }
   async words(b) {
     let r; try { r = await fetch(this.url + '/hear', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: b, signal: AbortSignal.timeout(20000) }); } catch { throw no('Speech isn’t running', 503); }
     if (!r.ok) throw no('Speech answered ' + r.status, 502);

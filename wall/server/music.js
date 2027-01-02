@@ -1,18 +1,23 @@
 // Music: one card for every speaker. Spotify and Sonos both come through Home Assistant. Spotify's own speakers (the kitchen
 // screen) are played through the Spotify account; Sonos ones are handed the playlist directly, as Spotify won't control them.
 const crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path');
-const F = { pause: 1, vol: 4, prev: 16, next: 32, play: 16384, shuffle: 32768, browse: 131072 };
+const F = { pause: 1, seek: 2, vol: 4, prev: 16, next: 32, play: 16384, shuffle: 32768, browse: 131072 };
 const LISTS = 'current_user_playlists', RECENT = 'current_user_recently_played', KEEP_LISTS = 10 * 6e4, KEEP_RECENT = 6e4, REFUSED = [1, 6, 24].map(h => h * 36e5), COVERS = 12, COVER = /^https:\/\/([a-z0-9-]+\.)*(scdn\.co|spotifycdn\.com)\//;
 const ALL = 'sonos:all', EVERY = 'Everywhere';
 const track = id => { try { return /spotify:(?:track|episode):\w+/.exec(decodeURIComponent(id || ''))?.[0] || ''; } catch { return ''; } };
+// A song's name without "(Live)" or "- 2011 Remaster", so the same song isn't picked twice
+const bare = t => { const k = String(t).toLowerCase(); return k.replace(/\s*[-([].*$/, '') || k; };
+const AHEAD = 12, BACK = 3, BATCH = 5; // seconds before the end to line up the next song, seconds in before Previous means "from the start", songs added at a time
 const cap = s => s[0].toUpperCase() + s.slice(1), hash = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 12), no = (m, code = 400) => Object.assign(new Error(m), { code });
 
 class Music {
   // Sonos can take 6 seconds or more to say it has started, so wait up to 16
-  constructor(dir, ha, { wait = 200, tries = 80, late = 3000 } = {}) {
-    Object.assign(this, { ha, wait, tries, late, nudged: 0, file: path.join(dir, 'playlists.json'), songs: path.join(dir, 'recent-songs.json'), lastFile: path.join(dir, 'last-song.json'), last: null, to: '', lists: [], at: 0, recent: [], found: [], seen: 0, fails: 0, hold: 0, turn: 0, covers: new Map() });
+  constructor(dir, ha, { wait = 200, tries = 80, late = 3000, settle = 5000 } = {}) {
+    // by(artist, page): songs by an artist, from Spotify's search. air: the song this wall started by itself on a Spotify speaker, and what follows it
+    Object.assign(this, { ha, wait, tries, late, settle, by: async () => [], air: null, heard: [], lining: 0, topped: '', nudged: 0, file: path.join(dir, 'playlists.json'), songs: path.join(dir, 'recent-songs.json'), lastFile: path.join(dir, 'last-song.json'), airFile: path.join(dir, 'radio.json'), last: null, to: '', lists: [], at: 0, recent: [], found: [], seen: 0, fails: 0, hold: 0, turn: 0, covers: new Map() });
     try { this.lists = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch { /* none saved yet */ }
     try { this.last = JSON.parse(fs.readFileSync(this.lastFile, 'utf8')); this.to = this.last.on; } catch { /* nothing heard yet */ }
+    try { this.air = JSON.parse(fs.readFileSync(this.airFile, 'utf8')); } catch { /* no song started here yet */ }
     try { this.recent = JSON.parse(fs.readFileSync(this.songs, 'utf8')); } catch { /* none saved yet */ }
   }
   get spotify() { return this.ids('spotify')[0] || ''; }
@@ -64,7 +69,7 @@ class Music {
     if (!live) return v;
     // Where the song is up to right now. Screens count on from here by themselves
     const len = Math.round(+a.media_duration) || 0, since = n.s === 'playing' ? (Date.now() - Date.parse(a.media_position_updated_at)) / 1000 : 0, pos = Number.isFinite(a.media_position) && Number.isFinite(since) ? Math.round(Math.min(len, Math.max(0, a.media_position + since))) : null;
-    return { ...v, ...(len && pos != null ? { len, pos } : {}), t: String(a.media_title || ''), by: String(a.media_artist || ''), art: this.cover(e) ? hash(this.cover(e)) : '', vol: a.volume_level == null || !can('vol') ? null : Math.round(a.volume_level * 100), mix: can('shuffle') ? !!a.shuffle : null, can: { play: can('pause') || can('play'), prev: can('prev'), next: can('next') } };
+    return { ...v, ...(len && pos != null ? { len, pos } : {}), t: String(a.media_title || ''), by: String(a.media_artist || ''), art: this.cover(e) ? hash(this.cover(e)) : '', vol: a.volume_level == null || !can('vol') ? null : Math.round(a.volume_level * 100), mix: can('shuffle') ? !!a.shuffle : null, can: { play: can('pause') || can('play'), prev: can('prev'), next: can('next'), seek: can('seek') && !!len && pos != null } };
   }
   call(entity_id, service, data = {}) { return this.ha.ask({ type: 'call_service', domain: 'media_player', service, service_data: { entity_id, ...data } }, 30000); }
   // Home Assistant only opens Spotify's library while Spotify is playing. A Sonos speaker can open it any time.
@@ -132,8 +137,81 @@ class Music {
   // Sonos stops after one song, so the covers after it are lined up too. Spotify's own queue would outlast the next choice, so it's left alone.
   async lineUp(e, songs) {
     const turn = this.turn;
-    for (const p of songs) { if (turn !== this.turn) return; await this.call(e, 'play_media', { media_content_type: 'track', media_content_id: p.uri, enqueue: 'add', extra: { title: p.n } }); }
+    this.lining++;
+    try { for (const p of songs) { if (turn !== this.turn) return; await this.call(e, 'play_media', { media_content_type: 'track', media_content_id: p.uri, enqueue: 'add', extra: { title: p.n } }); } } finally { this.lining--; }
   }
+  // ---- Radio: when a song or the line-up runs out, more songs follow by themselves. Spotify closed its own "similar songs" to apps like this one,
+  // so it's the same artist, with the songs played here lately mixed in. Each of those brings its own artist, so it wanders.
+  async more(by, uri, n = BATCH) {
+    const old = new Set(this.heard), ok = x => x.uri !== uri && !old.has(bare(x.n)), mine = [], used = new Set(), take = l => l.filter(x => ok(x) && !used.has(bare(x.n)) && used.add(bare(x.n)));
+    const mix = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+    try { for (let page = 0; by && page < 3 && mine.length < n; page++) { const l = await this.by(by, page); mine.push(...take(l)); if (!l.length) break; } } catch (e) { console.warn('Music: couldn’t look for more songs,', e.message); }
+    const late = mix(take(this.recent)), out = []; mix(mine);
+    while (out.length < n && (mine.length || late.length)) out.push((out.length % 3 === 2 && late.length) || !mine.length ? late.shift() : mine.shift());
+    if (!out.length && this.heard.length) { this.heard = []; return this.more(by, uri, n); } // everything has been played, so start over
+    return out.map(x => ({ uri: x.uri, n: x.n }));
+  }
+  // The last song in a Sonos line-up, with nothing set to repeat
+  ending(e) { const a = this.get(e).attributes; return a.queue_size > 0 && a.queue_position >= a.queue_size && (a.repeat || 'off') === 'off' && !!track(a.media_content_id) && !this.lining; }
+  async top(e) {
+    const a = this.get(e).attributes, k = a.media_content_id + '|' + a.queue_position, turn = this.turn; if (!this.ending(e) || this.topped === k) return;
+    this.topped = k;
+    try { const l = await this.more(a.media_artist, track(a.media_content_id)); if (turn === this.turn) await this.lineUp(e, l); } catch (x) { this.topped = ''; throw x; }
+  }
+  // A single song started on a Spotify speaker. Spotify's queue can't be emptied, so one song goes in at a time, just before it's needed.
+  // One that is already in there still plays next, whatever was picked since
+  begin(e, uri, t) { const left = this.air?.added; this.air = e === this.spotify && uri ? { uri, t, from: Date.now(), next: left ? [left] : [], added: left || null, past: [] } : null; this.keepAir(); this.check(); }
+  // Kept through a restart, so the music doesn't stop after this song because the wall was updated
+  keepAir() { const A = this.air; try { this.save(this.airFile, A && { uri: A.uri, t: A.t, from: 0, next: A.next, added: A.added, past: A.past.slice(-20) }); } catch (e) { console.warn('Music:', e.message); } }
+  // For a few seconds after a change, Spotify can still say the song before
+  early(A) { return Date.now() - A.from < 1e4; }
+  fill(A, by) { return A.filling ||= this.more(by, A.uri).then(l => { A.next.push(...l); if (this.air === A) this.keepAir(); }).finally(() => { A.filling = null; }); }
+  // Called whenever something changes
+  keep() {
+    clearTimeout(this.airT); const n = this.ha.ok && this.now(); if (!n || n.s !== 'playing') return;
+    const e = this.entity(n), a = this.get(e).attributes, t = String(a.media_title || ''), k = bare(t), warn = x => console.warn('Music: couldn’t line up the next songs,', x.message);
+    if (t && this.heard.at(-1) !== k) this.heard = [...this.heard.filter(x => x !== k), k].slice(-80);
+    if (e !== this.spotify) {
+      if (this.topT || !this.ending(e) || this.topped === a.media_content_id + '|' + a.queue_position) return;
+      this.topT = setTimeout(() => { this.topT = null; if (this.get(e).state === 'playing') this.top(e).catch(warn); }, this.settle); return this.topT.unref();
+    }
+    const A = this.air, same = (x, s) => x && (x.uri === a.media_content_id || s === t); if (!A) return;
+    if (!same(A, A.t)) {
+      if (same(A.added, A.added?.n)) { A.past.push({ uri: A.uri, n: A.t }); A.next.shift(); Object.assign(A, { uri: A.added.uri, t: A.added.n, added: null }); this.keepAir(); }
+      else { if (!this.early(A)) { this.air = null; this.keepAir(); } return; } // something else was put on, so leave it to that
+    }
+    if (A.added || a.repeat === 'one') return;
+    const { len, pos } = this.view(); if (!A.next.length && !A.filling) this.fill(A, a.media_artist).catch(warn);
+    if (!len || pos == null) return;
+    if (len - pos > AHEAD) { this.airT = setTimeout(() => this.keep(), (len - pos - AHEAD + 1) * 1000); return this.airT.unref(); }
+    const up = async () => {
+      if (!A.next.length) await this.fill(A, a.media_artist);
+      const x = A.next[0]; if (!x || this.air !== A || A.added || this.get(e).state !== 'playing') return;
+      A.added = x; this.keepAir(); try { await this.call(e, 'play_media', { media_content_type: 'track', media_content_id: x.uri, enqueue: 'add' }); } catch (y) { A.added = null; this.keepAir(); throw y; }
+    };
+    up().catch(warn);
+  }
+  // Spotify often still answers with the song before, and Home Assistant then doesn't ask again for 30 seconds. So ask once more
+  check() {
+    const was = this.get(this.spotify).attributes.media_content_id; clearTimeout(this.checkT); if (!this.spotify) return;
+    this.checkT = setTimeout(() => { if (this.get(this.spotify).attributes.media_content_id === was) this.ha.ask({ type: 'call_service', domain: 'homeassistant', service: 'update_entity', service_data: { entity_id: this.spotify } }).catch(() => {}); }, 1500); this.checkT.unref();
+  }
+  async skip(e, back) {
+    const a = this.get(e).attributes, { pos } = this.view(), sp = e === this.spotify, A = sp && this.air && (this.air.uri === a.media_content_id || this.air.t === a.media_title || this.early(this.air)) ? this.air : null;
+    if (back) {
+      // As on any player: a little way in, it goes to the start of this song. The first song has nothing before it
+      if (pos > BACK || (A ? !A.past.length : !sp && a.queue_position === 1)) return this.call(e, 'media_seek', { seek_position: 0 });
+      if (!A) { await this.call(e, 'media_previous_track'); return sp && this.check(); }
+      const p = A.past.pop(); A.next.unshift({ uri: A.uri, n: A.t }); return this.swap(e, A, p);
+    }
+    if (A && !A.added) {
+      if (!A.next.length) await this.fill(A, a.media_artist);
+      const x = A.next.shift(); if (x) { A.past.push({ uri: A.uri, n: A.t }); return this.swap(e, A, x); }
+    }
+    if (!sp) await this.top(e).catch(x => console.warn('Music: couldn’t line up the next songs,', x.message));
+    await this.call(e, 'media_next_track'); if (sp) this.check();
+  }
+  async swap(e, A, x) { Object.assign(A, { uri: x.uri, t: x.n, from: Date.now() }); this.keepAir(); await this.call(e, 'play_media', { media_content_type: 'track', media_content_id: x.uri }); this.check(); }
   // Move Spotify to one of its own speakers, and make sure it got there, so music never starts in the wrong room
   async move(name) {
     const there = () => this.get(this.spotify).attributes.source === name;
@@ -153,7 +231,7 @@ class Music {
       await this.call(other, 'play_media', { media_content_type: 'track', media_content_id: uri, ...(other === this.spotify ? {} : { extra: { title: String(a.media_title || '') } }) });
       await this.until(() => this.get(other).state === 'playing', to.n + ' didn’t start', other !== this.spotify);
     } catch (x) { await this.call(e, 'media_play').catch(() => {}); throw x; }
-    this.to = to.id;
+    this.to = to.id; this.begin(other, uri, String(a.media_title || ''));
     if (pos > 5) await this.call(other, 'media_seek', { seek_position: pos }).catch(x => console.warn('Music: started the song from the top,', x.message));
     // Then the rest of the playlist, or the covers, as Sonos stops after one song
     if (other !== this.spotify && turn === this.turn) (list ? this.call(other, 'play_media', { media_content_type: 'playlist', media_content_id: list.uri, enqueue: 'add', extra: { title: list.n } }) : this.lineUp(other, this.recent.filter(x => x.uri !== uri))).catch(x => console.warn('Music: couldn’t line up the next songs,', x.message));
@@ -180,6 +258,7 @@ class Music {
       if (n.id.startsWith('spotify:')) await this.move(n.n); else if (n.id === ALL) await this.join();
       this.to = n.id;
       const r = await this.call(e, 'play_media', { media_content_type: song ? 'track' : 'playlist', media_content_id: p.uri, ...(e === this.spotify ? {} : { extra: { title: p.n } }) });
+      this.begin(e, song ? p.uri : '', p.n); this.topped = '';
       if (song && e !== this.spotify && turn === this.turn) this.lineUp(e, rest).catch(x => console.warn('Music: couldn’t line up the next songs,', x.message));
       return r;
     }
@@ -190,14 +269,15 @@ class Music {
       this.to = n.id;
       if (!uri) return this.call(e, 'media_play');
       const r = await this.call(e, 'play_media', { media_content_type: uri.split(':')[1], media_content_id: uri, ...(e === this.spotify ? {} : { extra: { title: p.t } }) });
+      this.begin(e, uri, p.t); this.topped = '';
       if (e !== this.spotify && turn === this.turn) this.lineUp(e, this.recent.filter(x => x.uri !== uri)).catch(x => console.warn('Music: couldn’t line up the next songs,', x.message));
       return r;
     }
     if (!['playing', 'paused'].includes(n.s)) throw no('Nothing is playing');
     this.to = n.id;
     if (is('play')) return this.call(e, n.s === 'playing' ? 'media_pause' : 'media_play');
-    if (is('next')) return this.call(e, 'media_next_track');
-    if (is('prev')) return this.call(e, 'media_previous_track');
+    if (is('next') || is('prev')) return this.skip(e, is('prev'));
+    if (is('seek') && Number.isInteger(d.v) && d.v >= 0) { const { len, can } = this.view(); if (!can?.seek) throw no('Can’t move in this one'); return this.call(e, 'media_seek', { seek_position: Math.min(d.v, Math.max(0, len - 1)) }); }
     if (is('mix') && typeof d.v === 'boolean') return this.call(e, 'shuffle_set', { shuffle: d.v });
     if (is('vol') && Number.isInteger(d.v) && d.v >= 0 && d.v <= 100 && n.id === ALL) {
       // Each one moves by the same amount, so a speaker that was quieter stays quieter
